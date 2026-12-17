@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { coursePar, selectedTee } from '../lib/golf.js';
 import { CourseArt } from '../ui.jsx';
 import Players from './Players.jsx';
+import { useAutoMap } from '../useAutoMap.js';
+import { mappedHoles } from '../CourseMap.jsx';
 
 const PART_KEY = 'golf-trip-trip-part';
 
@@ -78,6 +80,7 @@ function RoundCard({ round, api }) {
     if (!Number.isInteger(n) || n < 1 || n > (key === 'par' ? 6 : 18)) return;
     save({ holes: round.holes.map((h, j) => (j === i ? { ...h, [key]: n } : h)) });
   };
+  const auto = useAutoMap(round, api);
   const sis = round.holes.map((h) => h.si);
   const siOk = new Set(sis).size === 18;
 
@@ -94,7 +97,13 @@ function RoundCard({ round, api }) {
 
   return (
     <div className="card">
-      <CourseArt round={round} />
+      {mappedHoles(round) ? <CourseArt round={round} /> : (
+        <div className="course-map-empty">
+          {auto === 'looking' ? 'Drawing the course map…'
+            : auto === 'failed' ? "Couldn't reach the map service just now. The course map will try again next time you open this."
+              : 'The course map draws itself once the holes are pinned. On the Caddie tab, open Hole map and tap Find holes or Set pins.'}
+        </div>
+      )}
       <div className="between">
         <div>
           <div className="lbl" style={{ marginBottom: 2 }}>Round {round.round_no} · {round.day_label} · {round.tee_time}</div>

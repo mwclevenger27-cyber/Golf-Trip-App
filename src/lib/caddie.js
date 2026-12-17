@@ -175,7 +175,7 @@ export function buildContext({ trip, round, holeIdx, player, shot, pos, custom }
   const form = formToday(card, round, ch);
   const pops = strokesOnHole(ch, h.si);
   const risk = Math.max(0.1, Math.min(0.9,
-    tier.risk + (form.mood === 'hot' ? 0.08 : 0) - (form.mood === 'cold' ? 0.15 : 0) - (pops > 0 ? 0.05 : 0)));
+    tier.risk + (form.mood === 'hot' ? 0.08 : 0) - (form.mood === 'cold' ? 0.15 : 0)));
   return {
     name: player.name.split(' ')[0],
     index, tier, ch, pops, risk,
@@ -217,7 +217,7 @@ function moodLine(ctx) {
   if (f.mood === 'hot') return `You're ${toParLabel(f.netToPar)} net through ${f.thru}, playing better than your handicap. Same routine, same targets. Don't start protecting it and don't start forcing it either.`;
   if (f.mood === 'cold') {
     return isHigh(ctx)
-      ? `Rough stretch, it happens to everyone. Take one slow breath and reset. This hole the only goal is to keep the ball in play and walk off with a ${ctx.hole.par + 1 + Math.max(0, ctx.pops - 1)} or better. No hero shots.`
+      ? `Rough stretch, it happens to everyone. Take one slow breath and reset. This hole the only goal is to keep the ball in play and walk off with a ${ctx.hole.par + 1} or better. No hero shots.`
       : `A couple of loose holes. Doubles are what cost you, not missed birdies, so play the next two holes to the fat part of every fairway and green and let a few pars settle you down.`;
   }
   return null;
@@ -254,7 +254,7 @@ export function holePlan(ctx) {
   else if (ctx.spot === 'fairway') title = `${ctx.toGreen} to the middle`;
   else if (ctx.spot === 'short') title = 'Around the green';
   else if (ctx.spot === 'green') title = 'On the green';
-  else title = `Hole ${hole.no} · par ${hole.par}${hole.len ? ` · ${hole.len} yds` : ''}`;
+  else title = `Par ${hole.par}${hole.len ? ` · ${hole.len} yds` : ''}`;
 
   if (ctx.spot === 'tee' && hole.par >= 4) lines.push(...teePlan(ctx));
   else if (ctx.spot === 'tee' || ctx.spot === 'fairway') lines.push(...approachPlan(ctx));
@@ -262,8 +262,6 @@ export function holePlan(ctx) {
   else if (ctx.spot === 'green') lines.push(...puttingPlan(ctx));
   else lines.push(...generalPlan(ctx));
 
-  const p = popsLine(ctx);
-  if (p) lines.push(p);
   const m = moodLine(ctx);
   if (m) lines.push(m);
   return { title, lines };
@@ -272,8 +270,6 @@ export function holePlan(ctx) {
 function generalPlan(ctx) {
   const { hole } = ctx;
   const out = [];
-  if (ctx.spot === 'away') out.push("You're not on this hole yet. Here's the plan for when you get there.");
-  else out.push('Turn on GPS for exact numbers. Here is the game plan.');
   if (hole.par === 3) {
     out.push(isHigh(ctx)
       ? 'Par 3: take enough club to reach the back half of the green and aim at the middle. A bogey from the middle beats a double from the bunker.'
@@ -289,7 +285,7 @@ function generalPlan(ctx) {
   }
   if (hole.si <= 4) out.push(`This is one of the hardest holes on the course (handicap ${hole.si}). Bogey is a good score for most of the field.`);
   if (hole.si >= 15) out.push(`One of the easier holes (handicap ${hole.si}). A good spot to make a par or better.`);
-  if (hole.hazards) out.push(`There ${hole.hazards === 1 ? 'is 1 water or bunker' : `are ${hole.hazards} waters and bunkers`} along this hole. The carries show up once you're standing on it.`);
+  if (hole.hazards) out.push(`${hole.hazards === 1 ? 'Water or sand' : `${hole.hazards} spots of water and sand`} along this hole. Exact carries show up once you're standing on it.`);
   return out;
 }
 
@@ -504,7 +500,7 @@ export function answer(question, ctx) {
 
   if (has(q, ['driver', 'tee shot', 'lay up', 'layup', 'go for it', 'reach', '3 wood', '3wood', 'three wood', 'off the tee', 'hybrid off'])) {
     if (ctx.spot === 'tee' || has(q, ['driver', 'tee shot', 'off the tee'])) {
-      const plan = ctx.toGreen ? teePlan(ctx) : generalPlan(ctx).slice(1);
+      const plan = ctx.toGreen ? teePlan(ctx) : generalPlan(ctx).slice(0, 1);
       return reply('Off the tee', [...plan,
         'The data says driver beats 3-wood for nearly everyone: about +20 yds, and fairway percentage is almost the same (47% vs 45% for a 25 handicap).']);
     }
@@ -526,8 +522,8 @@ export function answer(question, ctx) {
     ]);
   }
 
-  if (has(q, ['par 5', 'par five'])) return reply('Par 5s', generalPlan({ ...ctx, hole: { ...ctx.hole, par: 5 }, spot: 'none' }).slice(1));
-  if (has(q, ['par 3', 'par three'])) return reply('Par 3s', generalPlan({ ...ctx, hole: { ...ctx.hole, par: 3 }, spot: 'none' }).slice(1));
+  if (has(q, ['par 5', 'par five'])) return reply('Par 5s', generalPlan({ ...ctx, hole: { ...ctx.hole, par: 5 }, spot: 'none' }).slice(0, 1));
+  if (has(q, ['par 3', 'par three'])) return reply('Par 3s', generalPlan({ ...ctx, hole: { ...ctx.hole, par: 3 }, spot: 'none' }).slice(0, 1));
   if (has(q, ['distance', 'bag', 'my clubs'])) return reply('Your bag', [myBag(ctx)]);
   if (has(q, ['warm up', 'warmup', 'range', 'before the round', 'first tee'])) {
     return reply('Before you tee off', [

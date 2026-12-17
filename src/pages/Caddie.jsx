@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cardFor, played, strokesOnHole, courseHandicap } from '../lib/golf.js';
+import { cardFor, played } from '../lib/golf.js';
 import { defaultRoundId, readSpot, saveSpot, Sheet } from '../ui.jsx';
 import { distanceYards } from '../lib/geo.js';
 import { shotInfo, hazardText } from '../lib/shot.js';
@@ -8,6 +8,8 @@ import { WIND_CREDIT } from '../lib/wind.js';
 import { useCourseTerrain, useWind } from '../useTerrain.js';
 import { useGps, gpsWanted, useWakeLock } from '../useGps.js';
 import MapSheet from '../MapSheet.jsx';
+import { HoleSketch } from '../CourseMap.jsx';
+import { useAutoMap } from '../useAutoMap.js';
 
 export default function Caddie(props) {
   if (!props.me) {
@@ -35,7 +37,8 @@ function CaddieFor({ trip, api, me }) {
   const [map, setMap] = useState(null); // null | 'map' | 'green'
   const gps = useGps(gpsOn || !!map);
   useWakeLock(true);
-  const terrain = useCourseTerrain(round, hole);
+  const { terrain, status: terrainStatus } = useCourseTerrain(round, hole);
+  useAutoMap(round, api);
   const wind = useWind(round, gpsOn || !!map);
   const view = terrain[hole] ? { ...h, elev: terrain[hole] } : h;
   const near = gps.pos && h.green && distanceYards(gps.pos, h.green) < 700;
@@ -48,7 +51,6 @@ function CaddieFor({ trip, api, me }) {
   );
   const plan = holePlan(ctx);
   const index = trip.indexes[me.id]?.before[round.id] ?? 0;
-  const pops = strokesOnHole(courseHandicap(index, round), h.si);
 
   return (
     <>
@@ -65,7 +67,7 @@ function CaddieFor({ trip, api, me }) {
           <button className="arrow" aria-label="Previous hole" onClick={() => setHole(Math.max(0, hole - 1))} disabled={hole === 0}>‹</button>
           <div className="hole-title">
             <div className="num">Hole {hole + 1}</div>
-            <div className="meta">Par {h.par} · Handicap {h.si}{pops > 0 ? ` · ${pops} stroke${pops > 1 ? 's' : ''}` : ''}</div>
+            <div className="meta">Par {h.par} · Handicap {h.si}</div>
           </div>
           <button className="arrow" aria-label="Next hole" onClick={() => setHole(Math.min(17, hole + 1))} disabled={hole === 17}>›</button>
         </div>
@@ -99,10 +101,9 @@ function CaddieFor({ trip, api, me }) {
           </div>
         )}
         <div className="caddie-tools">
-          <button className="btn btn-sm" onClick={() => setMap('map')}>🗺️ Hole map</button>
-          <button className="btn btn-sm btn-gold" onClick={() => setMap('green')} disabled={!view.elev?.g}>⛳ Green read</button>
+          <button onClick={() => setMap('map')}>Hole map</button>
+          <button className="gold" onClick={() => setMap('green')}>Green read</button>
         </div>
-        {!view.elev?.g && h.green && <div className="caddie-note">Green read is loading the slope survey for this green…</div>}
         <div className="hole-strip">
           {round.holes.map((_, i) => (
             <button key={i} className={i === hole ? 'cur' : played(card[i]) ? 'done' : ''} onClick={() => setHole(i)}>{i + 1}</button>
@@ -112,11 +113,14 @@ function CaddieFor({ trip, api, me }) {
 
       <div className="card caddie-call">
         <div className="between">
-          <div className="lbl">Caddie's call</div>
+          <div className="lbl">Hole overview</div>
           <button className="say-btn" aria-label="Read it out loud" onClick={() => say(spoken(plan))}>🔊</button>
         </div>
         <h3 className="caddie-title">{plan.title}</h3>
-        <ul className="caddie-lines">{plan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        <div className="overview-body">
+          <HoleSketch hole={h} />
+          <ul className="caddie-lines">{plan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        </div>
       </div>
 
       <AskCaddie ctx={ctx} me={me} />
@@ -130,7 +134,7 @@ function CaddieFor({ trip, api, me }) {
       </p>
 
       {custom.editing && <ClubsSheet index={index} custom={custom} />}
-      {map && <MapSheet round={round} hole={hole} setHole={setHole} gps={gps} api={api} terrain={terrain} wind={wind} startMode={map} onClose={() => setMap(null)} />}
+      {map && <MapSheet round={round} hole={hole} setHole={setHole} gps={gps} api={api} terrain={terrain} terrainStatus={terrainStatus} wind={wind} startMode={map} onClose={() => setMap(null)} />}
     </>
   );
 }

@@ -73,10 +73,11 @@ describe('caddie advice', () => {
     expect(low).toMatch(/aim at the flag/);
     expect(high).toMatch(/middle of the green/);
   });
-  it('mentions your strokes on hard holes', () => {
+  it("keeps handicap strokes out of the hole overview (players asked not to see them mid-round)", () => {
     const c = ctxFor(20, { hole: 4 }); // si 1
     expect(c.pops).toBeGreaterThan(0);
-    expect(holePlan(c).lines.join(' ')).toMatch(/net par/);
+    expect(holePlan(c).lines.join(' ')).not.toMatch(/stroke|net par/);
+    expect(holePlan(c).lines.join(' ')).not.toMatch(/game plan/i);
   });
   it('answers questions by topic', () => {
     const c = ctxFor(15);

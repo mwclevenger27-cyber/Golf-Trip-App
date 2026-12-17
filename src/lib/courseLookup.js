@@ -3,7 +3,12 @@
 import { overpassQuery, parseOverpass } from './geo.js';
 import { TILE_URL } from '../HoleMap.jsx';
 
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
+// The main public server is sometimes down or busy, so try a couple of others.
+const OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
 
 // The words OpenStreetMap most likely uses for each course's name.
 export function courseRegex(name) {
@@ -16,13 +21,18 @@ export function courseRegex(name) {
 }
 
 export async function lookUpCourse(round) {
-  const res = await fetch(OVERPASS, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `data=${encodeURIComponent(overpassQuery(courseRegex(round.name)))}`,
-  });
-  if (!res.ok) throw new Error(`map lookup failed (${res.status})`);
-  return parseOverpass(await res.json());
+  const body = `data=${encodeURIComponent(overpassQuery(courseRegex(round.name)))}`;
+  let last;
+  for (const url of OVERPASS) {
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+      if (!res.ok) throw new Error(`map lookup failed (${res.status})`);
+      return parseOverpass(await res.json());
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
 }
 
 // Puts the found tees and greens onto the round's holes. Holes it didn't

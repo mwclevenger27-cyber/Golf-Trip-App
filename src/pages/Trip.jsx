@@ -3,7 +3,6 @@ import { coursePar, selectedTee } from '../lib/golf.js';
 import { CourseArt } from '../ui.jsx';
 import Players from './Players.jsx';
 import { useAutoMap } from '../useAutoMap.js';
-import { mappedHoles } from '../CourseMap.jsx';
 
 const PART_KEY = 'golf-trip-trip-part';
 
@@ -97,13 +96,7 @@ function RoundCard({ round, api }) {
 
   return (
     <div className="card">
-      {mappedHoles(round) ? <CourseArt round={round} /> : (
-        <div className="course-map-empty">
-          {auto === 'looking' ? 'Drawing the course map…'
-            : auto === 'failed' ? "Couldn't reach the map service just now. The course map will try again next time you open this."
-              : 'The course map draws itself once the holes are pinned. On the Caddie tab, open Hole map and tap Find holes or Set pins.'}
-        </div>
-      )}
+      <CourseArt round={round} />
       <div className="between">
         <div>
           <div className="lbl" style={{ marginBottom: 2 }}>Round {round.round_no} · {round.day_label} · {round.tee_time}</div>

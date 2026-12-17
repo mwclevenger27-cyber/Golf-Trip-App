@@ -21,6 +21,10 @@ const HALF_GREEN_YD = 12;
 export function greenYardages(from, hole) {
   if (!from || !hole?.green) return null;
   const middle = distanceYards(from, hole.green);
+  // GolfKit gives the front and back of the green directly.
+  if (hole.front && hole.back) {
+    return { front: Math.round(distanceYards(from, hole.front)), middle: Math.round(middle), back: Math.round(distanceYards(from, hole.back)), estimated: false };
+  }
   const shape = hole.green_shape;
   if (shape?.length >= 3) {
     const pts = densify(shape);

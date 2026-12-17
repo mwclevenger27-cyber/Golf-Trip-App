@@ -13,7 +13,9 @@ const mid = (a, b) => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
 // Satellite view of one hole: tee, green, you, and a line to the green.
 // Tap anywhere to measure: you → that spot → green, like a layup planner.
 // In setup mode a tap is handed to onTap instead, to place pins.
-export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCenter }) {
+// focus="green" zooms in on the green (putt reads); marks are extra dots,
+// e.g. the pin and your ball, joined by a line.
+export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCenter, focus, marks }) {
   const el = useRef(null);
   const map = useRef(null);
   const layers = useRef(null);
@@ -45,6 +47,7 @@ export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCente
   frameRef.current = () => {
     const m = map.current;
     if (!m) return;
+    if (focus === 'green' && hole?.green) { m.setView([hole.green.lat, hole.green.lng], 20); return; }
     const pts = [hole?.tee, hole?.green].filter(Boolean);
     if (pts.length === 2) m.fitBounds(L.latLngBounds(pts.map((p) => [p.lat, p.lng])), { padding: [50, 70], maxZoom: 19 });
     else if (pts.length === 1) m.setView([pts[0].lat, pts[0].lng], 18);
@@ -60,9 +63,9 @@ export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCente
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [holeNo]);
   useEffect(() => {
-    if (!props.current.setup) frame();
+    if (!props.current.setup || focus) frame();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [holeKey]);
+  }, [holeKey, focus]);
 
   function draw() {
     const g = layers.current;
@@ -77,6 +80,11 @@ export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCente
     if (me) {
       if (gps.accuracy) L.circle([me.lat, me.lng], { radius: gps.accuracy / 1.09361, color: '#4da3ff', weight: 1, fillOpacity: 0.1 }).addTo(g);
       L.marker([me.lat, me.lng], { icon: dot('map-me') }).addTo(g);
+    }
+    if (marks?.length) {
+      if (marks.length > 1) L.polyline(marks.map((k) => [k.pt.lat, k.pt.lng]), { color: '#fff', weight: 2, dashArray: '3 5' }).addTo(t);
+      marks.forEach((k) => L.marker([k.pt.lat, k.pt.lng], { icon: dot(k.cls, k.html || '') }).addTo(t));
+      return;
     }
     const from = me && hole?.green && distanceYards(me, hole.green) < 700 ? me : hole?.tee;
     const tap = target.current;

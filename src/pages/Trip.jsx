@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { coursePar, selectedTee } from '../lib/golf.js';
 import { CourseArt } from '../ui.jsx';
+import Players from './Players.jsx';
+
+const PART_KEY = 'golf-trip-trip-part';
 
 // Text box that only saves when you leave it, so typing never loses focus.
 function SavingInput({ value, onSave, ...props }) {
@@ -17,7 +20,28 @@ function SavingInput({ value, onSave, ...props }) {
   );
 }
 
-export default function Trip({ trip, api }) {
+export default function Trip({ trip, api, me, meId, onChooseMe }) {
+  const [part, setPart] = useState(() => {
+    try { return sessionStorage.getItem(PART_KEY) || 'players'; } catch { return 'players'; }
+  });
+  const pick = (p) => {
+    setPart(p);
+    try { sessionStorage.setItem(PART_KEY, p); } catch { /* ignore */ }
+  };
+  return (
+    <>
+      <div className="seg trip-seg">
+        <button className={part === 'players' ? 'on' : ''} onClick={() => pick('players')}>Players</button>
+        <button className={part === 'courses' ? 'on' : ''} onClick={() => pick('courses')}>Courses & settings</button>
+      </div>
+      {part === 'players'
+        ? <Players trip={trip} api={api} me={me} meId={meId} onChooseMe={onChooseMe} />
+        : <Courses trip={trip} api={api} />}
+    </>
+  );
+}
+
+function Courses({ trip, api }) {
   const { settings, rounds } = trip;
   const saveSetting = (k) => (v) => api.saveSettings({ [k]: v.trim() || settings[k] });
 

@@ -3,9 +3,9 @@ import { useTrip } from './useTrip.js';
 import { Sheet } from './ui.jsx';
 import Leaderboard from './pages/Leaderboard.jsx';
 import Score from './pages/Score.jsx';
-import Players from './pages/Players.jsx';
 import Trip from './pages/Trip.jsx';
 import Chat from './pages/Chat.jsx';
+import Caddie from './pages/Caddie.jsx';
 
 const ME_KEY = 'golf-trip-me';
 const TAB_KEY = 'golf-trip-tab';
@@ -14,9 +14,9 @@ const SEEN_KEY = 'golf-trip-chat-seen';
 const TABS = [
   { id: 'board', label: 'Leaderboard', icon: <path d="M4 20V11M12 20V4M20 20v-6" /> },
   { id: 'score', label: 'Score', icon: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h4" /></> },
+  { id: 'caddie', label: 'Caddie', icon: <><path d="M7 21V4l11 4-11 4" /><circle cx="17" cy="18" r="2.5" /></> },
   { id: 'chat', label: 'Chat', icon: <path d="M4 5h16v11H9l-5 4V5Z" /> },
-  { id: 'players', label: 'Players', icon: <><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M21 20c0-2.6-1.7-4.8-4-5.6" /></> },
-  { id: 'trip', label: 'Trip', icon: <path d="M7 21V4l11 4-11 4" /> },
+  { id: 'trip', label: 'Trip', icon: <><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M21 20c0-2.6-1.7-4.8-4-5.6" /></> },
 ];
 
 function load(key, fallback) {
@@ -29,7 +29,10 @@ function save(key, value) {
 export default function App() {
   const api = useTrip();
   const { trip, demo, loadError, live, pendingCount, reload } = api;
-  const [tab, setTab] = useState(() => load(TAB_KEY, 'board'));
+  const [tab, setTab] = useState(() => {
+    const t = load(TAB_KEY, 'board');
+    return t === 'players' ? 'trip' : t; // Players now lives inside Trip
+  });
   const [meId, setMeId] = useState(() => load(ME_KEY, ''));
   const [pickingMe, setPickingMe] = useState(false);
 
@@ -102,13 +105,13 @@ export default function App() {
         ) : tab === 'board' ? (
           <Leaderboard {...page} />
         ) : tab === 'score' ? (
-          <Score {...page} />
+          <Score {...page} onCaddie={() => setTab('caddie')} />
+        ) : tab === 'caddie' ? (
+          <Caddie {...page} onPickMe={() => setPickingMe(true)} />
         ) : tab === 'chat' ? (
           <Chat {...page} onPickMe={() => setPickingMe(true)} />
-        ) : tab === 'players' ? (
-          <Players {...page} onChooseMe={chooseMe} />
         ) : (
-          <Trip {...page} />
+          <Trip {...page} onChooseMe={chooseMe} />
         )}
       </main>
 

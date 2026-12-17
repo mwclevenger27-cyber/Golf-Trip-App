@@ -8,10 +8,10 @@ import { WIND_CREDIT } from './lib/wind.js';
 import { useGps } from './useGps.js';
 
 // Full-screen hole map with big yardages, plus the one-time pin setup.
-export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, onClose, terrain = {}, wind }) {
+export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, onClose, terrain = {}, wind, startMode = 'map' }) {
   const ownGps = useGps(!sharedGps);
   const gps = sharedGps || ownGps;
-  const [mode, setMode] = useState('map'); // map | setup | green
+  const [mode, setMode] = useState(startMode); // map | setup | green
   const setup = mode === 'setup';
   const setSetup = (on) => setMode(on ? 'setup' : 'map');
   const [step, setStep] = useState('green');

@@ -255,3 +255,37 @@ textarea.inp { resize: vertical; min-height: 60px; }
 .slope-arrow.mild i { color: #fff; }
 .slope-arrow.med i { color: #ffd54a; }
 .slope-arrow.steep i { color: #ff6b4a; }
+
+/* Caddie tab */
+.caddie-link { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(0, 0, 0, 0.18); border: 1px solid rgba(232, 217, 174, 0.25); border-radius: 12px; padding: 11px 14px; margin-bottom: 12px; color: var(--cream); font-size: 14px; font-weight: 600; }
+.caddie-link span { color: var(--gold-lt); font-size: 13px; }
+.caddie-tools { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; }
+.caddie-tools .btn { flex: 1; max-width: 180px; }
+.caddie-tools .btn:disabled { opacity: 0.45; }
+.caddie-note { font-size: 12px; color: var(--gold-lt); text-align: center; margin: -4px 0 10px; }
+.caddie-note.dark { color: var(--muted); margin: 8px 0 0; text-align: left; }
+.caddie-call { border-left: 4px solid var(--gold); }
+.caddie-title { font-size: 19px; font-style: italic; margin: 2px 0 8px; }
+.caddie-lines, .bubble ul { margin: 0; padding-left: 18px; }
+.caddie-lines li, .bubble li { margin-bottom: 7px; line-height: 1.45; font-size: 14.5px; }
+.say-btn { background: var(--green-tint); border: none; border-radius: 999px; width: 36px; height: 36px; font-size: 16px; flex: none; }
+.say-btn.sm { width: 30px; height: 30px; font-size: 13px; }
+.caddie-chat { max-height: 52vh; overflow-y: auto; margin: 8px 0 10px; display: flex; flex-direction: column; gap: 8px; }
+.bubble { border-radius: 14px; padding: 9px 12px; font-size: 14px; max-width: 92%; }
+.bubble.me { background: var(--green); color: var(--cream); margin-left: auto; width: fit-content; border-bottom-right-radius: 4px; margin-bottom: 8px; }
+.bubble.cad { background: var(--green-tint); border-bottom-left-radius: 4px; }
+.bubble.cad b { font-size: 14px; }
+.bubble.cad ul { margin-top: 6px; }
+.caddie-suggest { margin: 8px 0 10px; }
+.caddie-suggest .chip { font-weight: 500; }
+.ask-row { display: flex; gap: 6px; }
+.ask-row .inp { flex: 1; min-width: 0; }
+.ask-row .mic { padding: 10px 12px; font-size: 17px; }
+.ask-row .mic.live { background: #c0392b; border-color: #c0392b; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: 0.6; } }
+.caddie-foot { text-align: center; margin-top: 10px; }
+.clubs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.club-in { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.club-in span { width: 62px; flex: none; }
+.trip-seg { display: flex; margin-bottom: 12px; }
+.trip-seg button { flex: 1; }

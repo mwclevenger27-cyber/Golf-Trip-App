@@ -11,6 +11,7 @@ import MapSheet from '../MapSheet.jsx';
 import GreenReader from '../GreenReader.jsx';
 import { HoleSketch } from '../CourseMap.jsx';
 import { useAutoMap } from '../useAutoMap.js';
+import { useHoleGreen } from '../useGreens.js';
 
 export default function Caddie(props) {
   if (!props.me) {
@@ -33,14 +34,20 @@ function CaddieFor({ trip, api, me }) {
   const [hole, setHole] = useState(() => (spot?.roundId === round.id ? spot.hole : Math.max(0, card.findIndex((s) => !played(s)))));
   useEffect(() => saveSpot(round.id, hole), [round.id, hole]);
 
-  const h = round.holes[hole];
   const [gpsOn, setGpsOn] = useState(gpsWanted);
   const [map, setMap] = useState(null); // null | 'map' | 'setup'
   const [reader, setReader] = useState(false);
   const gps = useGps(gpsOn || !!map);
   useWakeLock(true);
-  const { terrain, status: terrainStatus } = useCourseTerrain(round, hole);
-  useAutoMap(round, api);
+  const course = useAutoMap(round, api);
+  // The saved green, or the one the app picks from where you're standing.
+  const picked = useHoleGreen({ round, holeIdx: hole, pos: gps.pos, course, api });
+  const h = picked.hole;
+  const vround = useMemo(
+    () => (picked.auto ? { ...round, holes: round.holes.map((x, i) => (i === hole ? h : x)) } : round),
+    [round, hole, picked.auto, h.green?.lat, h.green?.lng], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const { terrain, status: terrainStatus } = useCourseTerrain(vround, hole);
   const wind = useWind(round, gpsOn || !!map);
   const view = terrain[hole] ? { ...h, elev: terrain[hole] } : h;
   const near = gps.pos && h.green && distanceYards(gps.pos, h.green) < 700;
@@ -48,8 +55,8 @@ function CaddieFor({ trip, api, me }) {
 
   const custom = useClubs(me.id);
   const ctx = useMemo(
-    () => buildContext({ trip, round, holeIdx: hole, player: me, shot, pos: gps.pos, custom: custom.mine }),
-    [trip, round, hole, me, shot?.middle, shot?.plays, shot?.wind?.label, !!gps.pos, custom.mine], // eslint-disable-line react-hooks/exhaustive-deps
+    () => buildContext({ trip, round: vround, holeIdx: hole, player: me, shot, pos: gps.pos, custom: custom.mine }),
+    [trip, vround, hole, me, shot?.middle, shot?.plays, shot?.wind?.label, !!gps.pos, custom.mine], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const plan = holePlan(ctx);
   const index = trip.indexes[me.id]?.before[round.id] ?? 0;
@@ -73,13 +80,17 @@ function CaddieFor({ trip, api, me }) {
           </div>
           <button className="arrow" aria-label="Next hole" onClick={() => setHole(Math.min(17, hole + 1))} disabled={hole === 17}>›</button>
         </div>
-        <button className="yard-bar" onClick={() => (gpsOn || !h.green ? setMap('map') : setGpsOn(true))}>
+        <button className="yard-bar" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap(h.green ? 'map' : 'setup') : null)}>
           {shot ? (
             <>
               <span><small>F</small>{shot.front}</span>
               <span className="big"><small>to the middle</small>{shot.middle}{shot.plays && <em>plays {shot.plays}</em>}</span>
               <span><small>B</small>{shot.back}</span>
             </>
+          ) : !gpsOn ? (
+            <span className="hint">📍 Tap to turn on GPS yardages</span>
+          ) : !h.green && course ? (
+            <span className="hint">{gps.pos ? 'Head to the tee and the caddie will find your green' : 'Finding you…'}</span>
           ) : !h.green ? (
             <span className="hint">🗺️ Set up the hole map for GPS yardages ›</span>
           ) : !gpsOn ? (
@@ -102,9 +113,14 @@ function CaddieFor({ trip, api, me }) {
             })}
           </div>
         )}
+        {picked.auto && shot && (
+          <div className="auto-green">
+            Green found from where you are{picked.others > 0 && <> · <button onClick={picked.next}>Not this one?</button></>}
+          </div>
+        )}
         <div className="caddie-tools">
           <button onClick={() => setMap('map')}>Hole map</button>
-          <button className="gold" onClick={() => (h.green ? setReader(true) : setMap('setup'))}>Green read</button>
+          <button className="gold" onClick={() => (h.green ? setReader(true) : course && !gpsOn ? setGpsOn(true) : setMap('setup'))}>Green read</button>
         </div>
         <div className="hole-strip">
           {round.holes.map((_, i) => (
@@ -148,7 +164,7 @@ function CaddieFor({ trip, api, me }) {
             <div className="sheet-actions"><button className="btn btn-primary" onClick={() => setReader(false)}>OK</button></div>
           </Sheet>
         ))}
-      {map && <MapSheet onGreenRead={() => { setMap(null); setReader(true); }} round={round} hole={hole} setHole={setHole} gps={gps} api={api} terrain={terrain} terrainStatus={terrainStatus} wind={wind} startMode={map} onClose={() => setMap(null)} />}
+      {map && <MapSheet onGreenRead={() => { setMap(null); setReader(true); }} round={vround} hole={hole} setHole={setHole} gps={gps} api={api} terrain={terrain} terrainStatus={terrainStatus} wind={wind} startMode={map} onClose={() => setMap(null)} />}
     </>
   );
 }

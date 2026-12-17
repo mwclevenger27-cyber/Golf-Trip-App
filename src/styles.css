@@ -317,3 +317,5 @@ textarea.inp { resize: vertical; min-height: 60px; }
 .gr-teach { color: var(--ink); }
 .gr-foot { text-align: center; color: rgba(251,249,243,0.6); }
 .gr-empty { padding: 40px 20px; text-align: center; }
+.auto-green { text-align: center; font-size: 12px; color: var(--cream); opacity: .85; margin: -4px 0 8px; }
+.auto-green button { background: none; border: 0; color: var(--gold-lt); font: inherit; font-weight: 600; text-decoration: underline; padding: 0; cursor: pointer; }

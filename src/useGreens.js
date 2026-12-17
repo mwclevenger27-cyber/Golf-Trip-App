@@ -1,0 +1,95 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { assignHazards, distanceYards } from './lib/geo.js';
+import { candidates, greenHole, greenIndex, greenUnder, hazardsOf } from './lib/greenPick.js';
+
+const loaded = {};
+export function loadCourse(roundNo) {
+  if (!loaded[roundNo]) {
+    loaded[roundNo] = fetch(`/greens/r${roundNo}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => { delete loaded[roundNo]; return null; });
+  }
+  return loaded[roundNo];
+}
+
+export function useCourseGreens(roundNo) {
+  const [course, setCourse] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setCourse(null);
+    loadCourse(roundNo).then((c) => live && setCourse(c));
+    return () => { live = false; };
+  }, [roundNo]);
+  return course;
+}
+
+const addHazards = (course) => (holes) => assignHazards(holes, hazardsOf(course));
+
+// Holes that public maps already number (King's North has some) are saved
+// to the round the first time anyone opens it, so they just work.
+export function useSeedKnown(round, course, api) {
+  useEffect(() => {
+    if (!course?.known) return;
+    const missing = Object.entries(course.known).filter(([i]) => !round.holes[i]?.green);
+    if (!missing.length) return;
+    const flag = `greens-seeded:${round.id}`;
+    try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch { /* ignore */ }
+    const holes = round.holes.map((h, i) => {
+      const k = course.known[i];
+      if (h.green || !k) return h;
+      return { ...h, ...greenHole(course, k.g), tee: { lat: k.tee[0], lng: k.tee[1] } };
+    });
+    api.saveRound({ id: round.id, holes: addHazards(course)(holes) });
+  }, [round.id, course]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// The green for the hole you're on. A saved green wins; otherwise the app
+// picks one from where you are, and saves it once you stand on it.
+export function useHoleGreen({ round, holeIdx, pos, course, api }) {
+  const h = round.holes[holeIdx];
+  const [tees, setTees] = useState({}); // where you were when you reached each hole
+  const [skip, setSkip] = useState(0);
+  const saving = useRef('');
+
+  useEffect(() => setSkip(0), [round.id, holeIdx]);
+  useEffect(() => {
+    if (!pos || tees[`${round.id}:${holeIdx}`]) return;
+    setTees((t) => ({ ...t, [`${round.id}:${holeIdx}`]: pos }));
+  }, [pos, round.id, holeIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tee = tees[`${round.id}:${holeIdx}`] || null;
+
+  const list = useMemo(
+    () => (h.green || !course ? [] : candidates(course, round.holes, holeIdx, tee, pos)),
+    [h.green, course, round.holes, holeIdx, tee?.lat, pos?.lat, pos?.lng], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // Standing on an unclaimed green while on this hole: that's the one. Save it.
+  useEffect(() => {
+    if (h.green || !course || !pos || !tee) return;
+    // Wait for the mapped holes to be saved first, and ignore the green you
+    // were on when you got to this hole (that's the last hole's).
+    if (Object.keys(course.known || {}).some((i) => !round.holes[i]?.green)) return;
+    if (distanceYards(tee, pos) < 40) return;
+    const gi = greenUnder(course, pos);
+    if (gi < 0) return;
+    const taken = round.holes.some((x, i) => i !== holeIdx && greenIndex(course, x.green) === gi);
+    const key = `${round.id}:${holeIdx}:${gi}`;
+    if (taken || saving.current === key) return;
+    saving.current = key;
+    const holes = round.holes.map((x, i) => (i === holeIdx ? { ...x, ...greenHole(course, gi), ...(x.tee || !tee ? {} : { tee }) } : x));
+    const fixed = addHazards(course)([holes[holeIdx]])[0];
+    api.saveRound({ id: round.id, holes: holes.map((x, i) => (i === holeIdx ? fixed : x)) });
+  }, [pos?.lat, pos?.lng, course, h.green]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (h.green) return { hole: h, auto: false, others: 0 };
+  const pick = list.length ? list[skip % list.length] : null;
+  if (!pick) return { hole: h, auto: false, others: 0 };
+  const base = { ...h, ...greenHole(course, pick.gi) };
+  if (!base.tee && tee) base.tee = tee;
+  return {
+    hole: addHazards(course)([base])[0],
+    auto: true,
+    others: list.length - 1,
+    next: () => setSkip((s) => s + 1),
+  };
+}

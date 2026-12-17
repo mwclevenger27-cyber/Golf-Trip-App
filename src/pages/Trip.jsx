@@ -79,7 +79,7 @@ function RoundCard({ round, api }) {
     if (!Number.isInteger(n) || n < 1 || n > (key === 'par' ? 6 : 18)) return;
     save({ holes: round.holes.map((h, j) => (j === i ? { ...h, [key]: n } : h)) });
   };
-  const auto = useAutoMap(round, api);
+  useAutoMap(round, api);
   const sis = round.holes.map((h) => h.si);
   const siOk = new Set(sis).size === 18;
 

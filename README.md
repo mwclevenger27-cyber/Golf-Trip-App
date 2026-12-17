@@ -9,6 +9,12 @@ Live scoring, trip handicaps and team standings for the Myrtle Beach golf trip (
 - **Players**: starting handicaps and how they've moved on the trip.
 - **Trip**: trip and team names, team format (best ball, match play or aggregate), and the real scorecards for all four courses (par, hole handicaps, tee ratings and slopes), all editable.
 
+## Smart yardages (all free, no accounts)
+
+- **Hole maps, water and bunkers** come from OpenStreetMap (tap *Find holes* on the Score tab's map). Carries show as reach–carry yards from where you stand.
+- **Uphill/downhill, green slope maps and putt reads** come from the free 2023 USGS lidar survey of Horry County (public domain, 1 m grid, about 7 cm accurate). Each phone reads only the small pieces it needs and keeps them, so it works with no signal later. Putt reads are a rough physics estimate on that survey, not a laser-exact green book.
+- **Wind** comes from Open-Meteo (free, no key), refreshed every 10 minutes.
+
 ## How trip handicaps work
 
 Each player enters their own starting handicap. It counts as 20 rounds of history. After every finished round the app works out that round's score differential (the USGA formula, using the course rating and slope), swaps it in for the oldest round, and averages the last 20. No single round can move a handicap more than 1 stroke. Each round's course handicap is index × slope / 113 + (rating − par).

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { foursomes, cardFor, played, courseHandicap, strokesOnHole, playerRoundLine, toParLabel } from '../lib/golf.js';
 import { defaultRoundId, formatIndex, CourseArt } from '../ui.jsx';
-import { greenYardages, distanceYards } from '../lib/geo.js';
+import { distanceYards } from '../lib/geo.js';
+import { shotInfo, hazardText } from '../lib/shot.js';
+import { useCourseTerrain, useWind } from '../useTerrain.js';
 import { useGps, gpsWanted, useWakeLock } from '../useGps.js';
 import MapSheet from '../MapSheet.jsx';
 import GroupsSheet from '../GroupsSheet.jsx';
@@ -49,8 +51,11 @@ export default function Score({ trip, api, me, meId }) {
   const [mapOpen, setMapOpen] = useState(false);
   const gps = useGps(gpsOn || mapOpen);
   useWakeLock(groups.length > 0);
+  const terrain = useCourseTerrain(round, hole);
+  const view = terrain[hole] ? { ...h, elev: terrain[hole] } : h;
+  const wind = useWind(round, gpsOn || mapOpen);
   const near = gps.pos && h.green && distanceYards(gps.pos, h.green) < 700;
-  const yards = near ? greenYardages(gps.pos, h) : null;
+  const yards = near ? shotInfo(view, gps.pos, wind) : null;
 
   return (
     <>
@@ -92,7 +97,7 @@ export default function Score({ trip, api, me, meId }) {
               {yards ? (
                 <>
                   <span><small>F</small>{yards.front}</span>
-                  <span className="big"><small>to the middle</small>{yards.middle}</span>
+                  <span className="big"><small>to the middle</small>{yards.middle}{yards.plays && <em>plays {yards.plays}</em>}</span>
                   <span><small>B</small>{yards.back}</span>
                   <span className="map-link">Map ›</span>
                 </>
@@ -108,6 +113,15 @@ export default function Score({ trip, api, me, meId }) {
                 <span className="hint">Finding you…</span>
               )}
             </button>
+            {yards && (yards.hazards.length > 0 || yards.wind) && (
+              <div className="hazards">
+                {yards.wind && <span className="hz wind">🌬️ {yards.wind.label}</span>}
+                {yards.hazards.slice(0, 3).map((hz, i) => {
+                  const t = hazardText(hz);
+                  return <span key={i} className={`hz ${hz.kind}`}>{t.icon} {t.name}{hz.side ? ` ${hz.side}` : ''} <b>{hz.carry}</b></span>;
+                })}
+              </div>
+            )}
             <div className="hole-strip">
               {round.holes.map((_, i) => (
                 <button key={i} className={i === hole ? 'cur' : allDone(i) ? 'done' : ''} onClick={() => setHole(i)}>{i + 1}</button>
@@ -138,7 +152,7 @@ export default function Score({ trip, api, me, meId }) {
             {!me && ' · Tap “Who are you?” up top to jump to your group'}
           </div>
 
-          {mapOpen && <MapSheet round={round} hole={hole} setHole={setHole} gps={gps} api={api} onClose={() => setMapOpen(false)} />}
+          {mapOpen && <MapSheet round={round} hole={hole} setHole={setHole} gps={gps} api={api} terrain={terrain} wind={wind} onClose={() => setMapOpen(false)} />}
 
           <div className="row" style={{ justifyContent: 'center', marginTop: 18 }}>
             <button className="btn btn-sm" onClick={() => setEditingGroups(true)}>Change foursomes</button>

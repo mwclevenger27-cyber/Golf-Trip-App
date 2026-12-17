@@ -31,7 +31,7 @@ export async function gk(tool, args) {
     res = await fetch('/api/golfkit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tool, args }),
+      body: JSON.stringify({ tool, args, test: testCode() || undefined }),
     });
   } catch {
     throw new GolfkitError('offline', 'No signal');
@@ -48,6 +48,22 @@ export async function gk(tool, args) {
     try { sessionStorage.setItem(cacheKey, JSON.stringify(entry)); } catch { /* full or blocked */ }
   }
   return data;
+}
+
+// The secret test switch: opening the site once with ?gktest=CODE remembers
+// the code on this phone, so GolfKit works here before the trip.
+const TEST_KEY = 'gk-test-code';
+function testCode() {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('gktest');
+    if (fromUrl !== null) {
+      if (fromUrl) localStorage.setItem(TEST_KEY, fromUrl);
+      else localStorage.removeItem(TEST_KEY);
+    }
+    return localStorage.getItem(TEST_KEY);
+  } catch {
+    return null;
+  }
 }
 
 function readSession(key) {
@@ -71,7 +87,8 @@ export function sweepOld() {
 }
 
 // No key yet, or the prepaid credit ran out: use the free maps instead.
-export const notSetUp = (e) => e?.code === 'not_configured' || e?.code === 'not_deployed' || e?.status === 402;
+// Also covers the trip-days lock and the credit saver.
+export const notSetUp = (e) => ['not_configured', 'not_deployed', 'locked', 'saving_credit'].includes(e?.code) || e?.status === 402;
 
 // ---- Reading GolfKit's answers ------------------------------------------
 // The answers are read loosely (any of the usual names for a point or a

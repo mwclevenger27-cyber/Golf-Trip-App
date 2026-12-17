@@ -94,11 +94,23 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
     holesRef.current = holesRef.current.map((x, i) => ({ ...x, gk: { c: course.id, h: gkHole(i) } }));
     await api.saveRound({ id: round.id, holes: holesRef.current });
     setLink(null);
+    saveBackupMaps();
     const byNo = Object.fromEntries(list.map((x) => [x.hole, x.par]));
     const off = round.holes.map((x, i) => (byNo[gkHole(i)] && byNo[gkHole(i)] !== x.par ? i + 1 : null)).filter(Boolean);
     setNote(off.length
       ? `Linked to ${course.name}. Heads up: GolfKit has different pars on hole${off.length > 1 ? 's' : ''} ${off.join(', ')}. Check them on the Trip tab.`
       : `Linked to ${course.name}. All 18 holes load on their own now.`);
+  };
+
+  // Free backup pins, used if GolfKit is ever unavailable mid-round.
+  const saveBackupMaps = async () => {
+    try {
+      const found = await lookUpCourse(round);
+      if (!Object.keys(found.holes).length) return;
+      const merged = mergeLookup(holesRef.current, found);
+      holesRef.current = holesRef.current.map((x, i) => (x.green ? x : { ...merged[i], gk: x.gk }));
+      await api.saveRound({ id: round.id, holes: holesRef.current });
+    } catch { /* backup is a bonus */ }
   };
 
   const osmFind = async () => {
@@ -290,8 +302,10 @@ function usePutt(round, holeIdx, view) {
       setRead(parsePuttRead(data));
       setState('');
     } catch (e) {
-      setState(e.status === 402
-        ? 'Out of GolfKit credit, so putt reads are off. Yardages still work.'
+      setState(e.code === 'saving_credit' || e.status === 402
+        ? 'Putt reads are paused to save credit for yardages.'
+        : e.code === 'locked'
+          ? 'Putt reads switch on during the trip.'
         : e.code === 'not_found' || e.status === 404
         ? "GolfKit doesn't have a 3D survey of this green, so no read here."
         : `Couldn't get a read (${e.message}).`);

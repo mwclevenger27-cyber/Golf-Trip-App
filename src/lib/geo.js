@@ -21,10 +21,6 @@ const HALF_GREEN_YD = 12;
 export function greenYardages(from, hole) {
   if (!from || !hole?.green) return null;
   const middle = distanceYards(from, hole.green);
-  // GolfKit gives the front and back of the green directly.
-  if (hole.front && hole.back) {
-    return { front: Math.round(distanceYards(from, hole.front)), middle: Math.round(middle), back: Math.round(distanceYards(from, hole.back)), estimated: false };
-  }
   const shape = hole.green_shape;
   if (shape?.length >= 3) {
     const pts = densify(shape);
@@ -72,7 +68,7 @@ export function overpassQuery(nameRegex) {
 (way["leisure"="golf_course"]["name"~"${nameRegex}",i](${AREA});relation["leisure"="golf_course"]["name"~"${nameRegex}",i](${AREA});)->.c;
 .c out center tags;
 .c map_to_area->.a;
-(way["golf"="hole"](area.a);way["golf"="green"](area.a););
+(way["golf"="hole"](area.a);way["golf"="green"](area.a);way["golf"="bunker"](area.a);way["natural"="water"](area.a);way["golf"~"water_hazard"](area.a););
 out geom tags;`;
 }
 
@@ -106,7 +102,73 @@ export function parseOverpass(json) {
       ...(shape ? { green_shape: shape.map((p) => ({ lat: round6(p.lat), lng: round6(p.lng) })) } : {}),
     };
   }
-  return { center, holes, duplicates: duplicates.sort((a, b) => a - b) };
+  const hazards = els
+    .filter((e) => e.geometry?.length >= 3 && (e.tags?.golf === 'bunker' || e.tags?.natural === 'water' || /water_hazard/.test(e.tags?.golf || '')))
+    .map((e) => ({ kind: e.tags.golf === 'bunker' ? 'bunker' : 'water', pts: toPts(e.geometry) }));
+  return { center, holes, hazards, duplicates: duplicates.sort((a, b) => a - b) };
 }
+
+// ---- Water and bunker carries --------------------------------------------
+
+// Flat-earth yards around a reference point; plenty accurate across a hole.
+function localYards(ref) {
+  const kx = Math.cos(rad(ref.lat)) * 111320 * M_TO_YD;
+  const ky = 110574 * M_TO_YD;
+  return (p) => ({ x: (p.lng - ref.lng) * kx, y: (p.lat - ref.lat) * ky });
+}
+
+// Keeps the hazards that sit along each hole (within 40 yards of the line
+// from tee to green), trimmed to at most 24 corners, as hz: [{ k, p }].
+export function assignHazards(holes, hazards) {
+  return holes.map((h) => {
+    if (!h.tee || !h.green || !hazards?.length) return h;
+    const toXY = localYards(h.tee);
+    const g = toXY(h.green);
+    const len = Math.hypot(g.x, g.y) || 1;
+    const ux = g.x / len, uy = g.y / len;
+    const near = hazards.filter((hz) => hz.pts.some((p) => {
+      const q = toXY(p);
+      const along = q.x * ux + q.y * uy;
+      const side = Math.abs(q.x * uy - q.y * ux);
+      return along > -10 && along < len + 25 && side < 40;
+    }));
+    const hz = near.map((x) => {
+      const step = Math.ceil(x.pts.length / 24);
+      return { k: x.kind === 'bunker' ? 'b' : 'w', p: x.pts.filter((_, i) => i % step === 0).map((p) => [round5(p.lat), round5(p.lng)]) };
+    });
+    return { ...h, hz };
+  });
+}
+
+// From where you stand: for each water or bunker in front of you near your
+// line to the green, how far to reach it and to carry it, and which side.
+export function carries(from, hole) {
+  if (!from || !hole?.green || !hole.hz?.length) return [];
+  const toXY = localYards(from);
+  const g = toXY(hole.green);
+  const dist = Math.hypot(g.x, g.y);
+  if (dist < 30) return [];
+  const ux = g.x / dist, uy = g.y / dist;
+  const out = [];
+  for (const hz of hole.hz) {
+    const pts = densify(hz.p.map(([lat, lng]) => ({ lat, lng })), 3).map(toXY);
+    let reach = Infinity, carry = -Infinity, sideSum = 0, n = 0;
+    for (const q of pts) {
+      const along = q.x * ux + q.y * uy;
+      const side = q.x * uy - q.y * ux; // + is right of your line
+      if (along < 5 || along > dist + 15 || Math.abs(side) > 30) continue;
+      reach = Math.min(reach, along);
+      carry = Math.max(carry, along);
+      sideSum += side;
+      n++;
+    }
+    if (!n) continue;
+    const avg = sideSum / n;
+    out.push({ kind: hz.k === 'b' ? 'bunker' : 'water', reach: Math.round(reach), carry: Math.round(carry), side: avg > 8 ? 'R' : avg < -8 ? 'L' : '' });
+  }
+  return out.sort((a, b) => a.reach - b.reach);
+}
+
+const round5 = (n) => Math.round(n * 1e5) / 1e5;
 
 const round6 = (n) => Math.round(n * 1e6) / 1e6;

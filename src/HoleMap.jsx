@@ -15,7 +15,7 @@ const mid = (a, b) => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
 // In setup mode a tap is handed to onTap instead, to place pins.
 // focus="green" zooms in on the green (putt reads); marks are extra dots,
 // e.g. the pin and your ball, joined by a line.
-export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCenter, focus, marks }) {
+export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCenter, focus, marks, arrows }) {
   const el = useRef(null);
   const map = useRef(null);
   const layers = useRef(null);
@@ -75,11 +75,17 @@ export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCente
     t.clearLayers();
     if (hole?.green_shape) L.polygon(hole.green_shape.map((p) => [p.lat, p.lng]), { color: '#E8D9AE', weight: 2, fillOpacity: 0.12 }).addTo(g);
     if (hole?.tee) L.marker([hole.tee.lat, hole.tee.lng], { icon: dot('map-tee') }).addTo(g);
-    if (hole?.green) L.marker([hole.green.lat, hole.green.lng], { icon: dot('map-flag', '⛳') }).addTo(g);
+    if (hole?.green && focus !== 'green') L.marker([hole.green.lat, hole.green.lng], { icon: dot('map-flag', '⛳') }).addTo(g);
     const me = gps?.pos;
     if (me) {
       if (gps.accuracy) L.circle([me.lat, me.lng], { radius: gps.accuracy / 1.09361, color: '#4da3ff', weight: 1, fillOpacity: 0.1 }).addTo(g);
       L.marker([me.lat, me.lng], { icon: dot('map-me') }).addTo(g);
+    }
+    if (arrows?.length) {
+      for (const a of arrows) {
+        const tone = a.pct < 1 ? 'flat' : a.pct < 2 ? 'mild' : a.pct < 3 ? 'med' : 'steep';
+        L.marker([a.at.lat, a.at.lng], { icon: dot(`slope-arrow ${tone}`, `<i style="transform:rotate(${Math.round(a.angle)}deg)">↑</i>`), interactive: false }).addTo(g);
+      }
     }
     if (marks?.length) {
       if (marks.length > 1) L.polyline(marks.map((k) => [k.pt.lat, k.pt.lng]), { color: '#fff', weight: 2, dashArray: '3 5' }).addTo(t);

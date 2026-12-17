@@ -232,19 +232,13 @@ textarea.inp { resize: vertical; min-height: 60px; }
 .group-row .seg button.on { background: var(--green); color: var(--cream); }
 .course-art { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 10px; margin-bottom: 12px; background: #fff; }
 
-/* GolfKit: plays-like, hazard carries, course picker, putt reads */
+/* Smart yardages: plays-like, carries, wind, green reads */
 .yard-bar em, .map-top .yards em { display: block; font-family: 'Inter', sans-serif; font-style: normal; font-size: 11px; font-weight: 600; color: var(--gold-lt); margin-top: 2px; }
 .hazards { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: -4px 0 10px; }
 .map-bottom .hazards { margin: 2px 0 8px; }
 .hz { font-size: 12px; font-weight: 600; color: var(--cream); background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(232, 217, 174, 0.25); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
 .hz b { font-family: 'IBM Plex Mono', monospace; margin-left: 2px; }
 .hz.water { border-color: rgba(77, 163, 255, 0.6); }
-.picker { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; max-height: 45vh; overflow-y: auto; }
-.picker label { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
-.picker select { font-size: 15px; padding: 6px 8px; border-radius: 8px; }
-.picker .pick { text-align: left; }
-.picker .pick.on { border-color: var(--gold); }
-.picker .pick small { color: var(--muted); font-weight: 500; }
 .btn-gold { background: var(--gold); color: var(--white); border-color: var(--gold); }
 .map-ball { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #000, 0 2px 4px rgba(0, 0, 0, 0.6); }
 .putt-read { padding: 2px 0 6px; }
@@ -252,8 +246,12 @@ textarea.inp { resize: vertical; min-height: 60px; }
 .putt-main span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-lt); }
 .putt-main b { font-family: 'IBM Plex Mono', monospace; font-size: 18px; }
 .putt-aim { text-align: center; font-size: 17px; font-weight: 700; margin: 8px 0 4px; color: var(--gold-lt); }
-.putt-more { font-size: 12px; margin: 4px 0; }
-.putt-more summary { text-align: center; color: var(--gold-lt); cursor: pointer; }
-.putt-more div { display: flex; justify-content: space-between; padding: 2px 4px; border-bottom: 1px solid rgba(232, 217, 174, 0.12); }
 .map-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 10px; color: rgba(232, 217, 174, 0.7); }
-.link-btn { background: none; border: none; color: var(--gold-lt); font-size: 11px; text-decoration: underline; padding: 2px 0; margin-left: auto; }
+
+.hz.wind { border-color: rgba(232, 217, 174, 0.5); }
+.map-actions { flex-wrap: wrap; }
+.slope-arrow i { display: block; width: 16px; height: 16px; margin: -8px 0 0 -8px; text-align: center; line-height: 16px; font-style: normal; font-weight: 900; font-size: 15px; text-shadow: 0 0 3px rgba(0, 0, 0, 0.9); }
+.slope-arrow.flat i { color: rgba(255, 255, 255, 0.45); font-size: 11px; }
+.slope-arrow.mild i { color: #fff; }
+.slope-arrow.med i { color: #ffd54a; }
+.slope-arrow.steep i { color: #ff6b4a; }

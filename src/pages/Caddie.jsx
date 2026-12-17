@@ -43,8 +43,8 @@ function CaddieFor({ trip, api, me }) {
   const picked = useHoleGreen({ round, holeIdx: hole, pos: gps.pos, course, api });
   const h = picked.hole;
   const vround = useMemo(
-    () => (picked.auto ? { ...round, holes: round.holes.map((x, i) => (i === hole ? h : x)) } : round),
-    [round, hole, picked.auto, h.green?.lat, h.green?.lng], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (h !== round.holes[hole] ? { ...round, holes: round.holes.map((x, i) => (i === hole ? h : x)) } : round),
+    [round, hole, h, h.green?.lat, h.green?.lng], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const { terrain, status: terrainStatus } = useCourseTerrain(vround, hole);
   const wind = useWind(round, gpsOn || !!map);

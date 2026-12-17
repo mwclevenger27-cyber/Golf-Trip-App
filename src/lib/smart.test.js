@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { toUtm, fromUtm } from './utm.js';
 import { encodeGrid, heightAt, puttRead, describePutt, playsLike, slopeArrows } from './terrain.js';
 import { tileFor } from './elevation.js';
-import { carries, assignHazards, parseOverpass } from './geo.js';
+import { carries, assignHazards, parseOverpass, assignFairways } from './geo.js';
 import { windOnShot, windYards } from './wind.js';
 
 const C = { lat: 33.7012, lng: -78.9234 };
@@ -118,5 +118,18 @@ describe('wind', () => {
   it('adds yards into the wind, takes fewer off helping', () => {
     expect(windYards(150, { head: 10 })).toBe(15);
     expect(windYards(150, { head: -10 })).toBe(-7);
+  });
+});
+
+describe('course drawing data', () => {
+  it('gives each fairway to the hole it sits on', () => {
+    const holes = [
+      { tee: { lat: 33.7040, lng: -78.9210 }, green: { lat: 33.7012, lng: -78.9234 } },
+      { tee: { lat: 33.7100, lng: -78.9100 }, green: { lat: 33.7130, lng: -78.9080 } },
+    ];
+    const fw = [[{ lat: 33.7030, lng: -78.9220 }, { lat: 33.7025, lng: -78.9222 }, { lat: 33.7026, lng: -78.9226 }, { lat: 33.7031, lng: -78.9224 }]];
+    const out = assignFairways(holes, fw);
+    expect(out[0].fw).toHaveLength(1);
+    expect(out[1].fw).toBeUndefined();
   });
 });

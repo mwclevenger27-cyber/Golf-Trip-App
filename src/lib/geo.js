@@ -68,7 +68,7 @@ export function overpassQuery(nameRegex) {
 (way["leisure"="golf_course"]["name"~"${nameRegex}",i](${AREA});relation["leisure"="golf_course"]["name"~"${nameRegex}",i](${AREA});)->.c;
 .c out center tags;
 .c map_to_area->.a;
-(way["golf"="hole"](area.a);way["golf"="green"](area.a);way["golf"="bunker"](area.a);way["natural"="water"](area.a);way["golf"~"water_hazard"](area.a););
+(way["golf"="hole"](area.a);way["golf"="green"](area.a);way["golf"="fairway"](area.a);way["golf"="bunker"](area.a);way["natural"="water"](area.a);way["golf"~"water_hazard"](area.a););
 out geom tags;`;
 }
 
@@ -105,7 +105,8 @@ export function parseOverpass(json) {
   const hazards = els
     .filter((e) => e.geometry?.length >= 3 && (e.tags?.golf === 'bunker' || e.tags?.natural === 'water' || /water_hazard/.test(e.tags?.golf || '')))
     .map((e) => ({ kind: e.tags.golf === 'bunker' ? 'bunker' : 'water', pts: toPts(e.geometry) }));
-  return { center, holes, hazards, duplicates: duplicates.sort((a, b) => a - b) };
+  const fairways = els.filter((e) => e.tags?.golf === 'fairway' && e.geometry?.length >= 3).map((e) => toPts(e.geometry));
+  return { center, holes, hazards, fairways, duplicates: duplicates.sort((a, b) => a - b) };
 }
 
 // ---- Water and bunker carries --------------------------------------------
@@ -138,6 +139,31 @@ export function assignHazards(holes, hazards) {
     });
     return { ...h, hz };
   });
+}
+
+// Each fairway outline goes to the hole whose tee-to-green line runs
+// through it, trimmed to at most 24 corners, as fw: [[[lat, lng], ...], ...].
+// Used to draw the course maps.
+export function assignFairways(holes, fairways = []) {
+  if (!fairways.length) return holes;
+  const out = holes.map((h) => ({ ...h, fw: [] }));
+  for (const f of fairways) {
+    const c = centroid(f);
+    let best = null;
+    out.forEach((h, i) => {
+      if (!h.tee || !h.green) return;
+      const toXY = localYards(h.tee);
+      const g = toXY(h.green), p = toXY(c);
+      const len = Math.hypot(g.x, g.y) || 1;
+      const t = Math.max(0, Math.min(1, (p.x * g.x + p.y * g.y) / (len * len)));
+      const d = Math.hypot(p.x - g.x * t, p.y - g.y * t);
+      if (d < 45 && (!best || d < best.d)) best = { i, d };
+    });
+    if (!best) continue;
+    const step = Math.ceil(f.length / 24);
+    out[best.i].fw.push(f.filter((_, k) => k % step === 0).map((p) => [round5(p.lat), round5(p.lng)]));
+  }
+  return out.map((h) => (h.fw.length ? h : (({ fw, ...rest }) => rest)(h))); // eslint-disable-line no-unused-vars
 }
 
 // From where you stand: for each water or bunker in front of you near your

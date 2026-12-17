@@ -1,0 +1,49 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { candidates, greenIndex, greenUnder, greenHole } from './greenPick.js';
+
+const kn = JSON.parse(readFileSync(new URL('../../public/greens/r3.json', import.meta.url)));
+const pars = [5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 3, 4, 4, 5, 4, 3, 4];
+const blank = () => pars.map((par) => ({ par }));
+const P = (lat, lng) => ({ lat, lng });
+
+describe('real greens', () => {
+  it('has every King\'s North green with an outline', () => {
+    expect(kn.greens.length).toBeGreaterThanOrEqual(18);
+    for (const g of kn.greens) expect(g.s.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('knows you are on a green when you stand on it', () => {
+    const pin = kn.known['0'].pin;
+    expect(greenUnder(kn, P(pin[0], pin[1]))).toBe(kn.known['0'].g);
+    expect(greenUnder(kn, P(33.79, -78.99))).toBe(-1);
+  });
+
+  it('picks the real green from the tee on the mapped holes', () => {
+    let right = 0;
+    for (const [i, k] of Object.entries(kn.known)) {
+      const tee = P(k.tee[0], k.tee[1]);
+      const list = candidates(kn, blank(), Number(i), tee, tee);
+      if (list.slice(0, 4).some((c) => c.gi === k.g)) right++;
+    }
+    // The right green is always among the first few the app offers.
+    expect(right).toBeGreaterThanOrEqual(7);
+  });
+
+  it('never offers a green another hole already has', () => {
+    const holes = blank();
+    const k = kn.known['0'];
+    holes[0] = { ...holes[0], ...greenHole(kn, k.g) };
+    expect(greenIndex(kn, holes[0].green)).toBe(k.g);
+    const tee = P(k.tee[0], k.tee[1]);
+    expect(candidates(kn, holes, 1, tee, tee).some((c) => c.gi === k.g)).toBe(false);
+  });
+
+  it('narrows to your green as you walk toward it', () => {
+    const k = kn.known['9']; // hole 10
+    const tee = P(k.tee[0], k.tee[1]);
+    const pin = P(k.pin[0], k.pin[1]);
+    const mid = P(tee.lat + (pin.lat - tee.lat) * 0.6, tee.lng + (pin.lng - tee.lng) * 0.6);
+    expect(candidates(kn, blank(), 9, tee, mid)[0].gi).toBe(k.g);
+  });
+});

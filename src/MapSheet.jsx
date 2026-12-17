@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import HoleMap from './HoleMap.jsx';
 import { greenYardages, distanceYards, assignHazards } from './lib/geo.js';
-import { lookUpCourse, mergeLookup, saveMapsOffline } from './lib/courseLookup.js';
+import { mapCourse } from './useAutoMap.js';
+import { lookUpCourse, saveMapsOffline } from './lib/courseLookup.js';
 import { shotInfo, hazardText } from './lib/shot.js';
 import { slopeArrows, greenTilt, puttRead, describePutt } from './lib/terrain.js';
 import { WIND_CREDIT } from './lib/wind.js';
 import { useGps } from './useGps.js';
 
 // Full-screen hole map with big yardages, plus the one-time pin setup.
-export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, onClose, terrain = {}, wind }) {
+export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, onClose, terrain = {}, terrainStatus = {}, wind, startMode = 'map', onGreenRead }) {
   const ownGps = useGps(!sharedGps);
   const gps = sharedGps || ownGps;
-  const [mode, setMode] = useState('map'); // map | setup | green
+  const [mode, setMode] = useState(startMode); // map | setup | green
   const setup = mode === 'setup';
   const setSetup = (on) => setMode(on ? 'setup' : 'map');
   const [step, setStep] = useState('green');
@@ -53,7 +54,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
       const found = await lookUpCourse(round);
       const count = Object.keys(found.holes).length;
       if (count || found.hazards.length) {
-        holesRef.current = assignHazards(mergeLookup(holesRef.current, found), found.hazards);
+        holesRef.current = mapCourse({ holes: holesRef.current }, found);
         await api.saveRound({ id: round.id, holes: holesRef.current });
       }
       setNote(count === 18
@@ -112,7 +113,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
         holeNo={hole}
         gps={gps}
         setup={mode !== 'map'}
-        onTap={mode === 'green' ? putt.tap : onTap}
+        onTap={mode === 'green' ? (h.green ? putt.tap : (p) => saveHole({ green: p, green_shape: undefined })) : onTap}
         fallbackCenter={fallbackCenter}
         focus={mode === 'green' ? 'green' : undefined}
         marks={mode === 'green' ? putt.marks : undefined}
@@ -122,10 +123,11 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
       <div className="map-bottom">
         {setup && (
           <div className="map-instr">
-            {step === 'green' ? `Tap the middle of the green on hole ${hole + 1}` : `Now tap the tee on hole ${hole + 1} (or skip)`}
+            {step === 'green' ? `Tap the middle of the green on hole ${hole + 1}` : `Now tap the tee on hole ${hole + 1}, or Skip tee`}
+            <div className="map-instr small">{mapped} of 18 greens marked. Each one you mark works for everyone.</div>
           </div>
         )}
-        {mode === 'green' && <GreenPanel putt={putt} />}
+        {mode === 'green' && <GreenPanel putt={putt} hole={h} status={terrainStatus[hole]} />}
         {mode === 'map' && y && (y.hazards?.length > 0 || y.wind) && (
           <div className="hazards">
             {y.wind && <span className="hz wind">🌬️ {y.wind.label}{y.windAdj ? ` (${y.windAdj > 0 ? '+' : ''}${y.windAdj})` : ''}</span>}
@@ -154,12 +156,12 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
             </>
           ) : mode === 'green' ? (
             <>
-              <button className="btn" onClick={putt.movePin}>Move pin</button>
-              <button className="btn btn-primary" onClick={() => setMode('map')}>Done</button>
+              {h.elev?.g && putt.pin && <button className="btn" onClick={putt.movePin}>Move pin</button>}
+              <button className="btn btn-primary" onClick={() => (startMode === 'green' ? onClose() : setMode('map'))}>Done</button>
             </>
           ) : (
             <>
-              {h.elev?.g && <button className="btn btn-gold" onClick={() => setMode('green')}>Green read</button>}
+              {h.green && <button className="btn btn-gold" onClick={() => (onGreenRead ? onGreenRead() : setMode('green'))}>Green read</button>}
               <button className="btn" onClick={() => setSetup(true)}>Set pins</button>
               {mapped < 18 && <button className="btn" onClick={autoFind} disabled={!!busy}>Find holes</button>}
               {mapped > 0 && <button className="btn" onClick={offline} disabled={!!busy}>Save offline</button>}
@@ -188,7 +190,7 @@ function usePutt(round, holeIdx, hole) {
     try { sessionStorage.setItem(pinKey, JSON.stringify(p)); } catch { /* ignore */ }
   };
   const elev = hole.elev;
-  const arrows = useMemo(() => slopeArrows(hole, 2.5), [elev, hole.green_shape]); // eslint-disable-line react-hooks/exhaustive-deps
+  const arrows = useMemo(() => slopeArrows(hole, 3.5), [elev, hole.green_shape]); // eslint-disable-line react-hooks/exhaustive-deps
   const tilt = useMemo(() => greenTilt(hole), [elev, hole.green_shape]); // eslint-disable-line react-hooks/exhaustive-deps
   const read = useMemo(() => (pin && ball ? puttRead(hole, ball, pin) : null), [pin, ball, elev]); // eslint-disable-line react-hooks/exhaustive-deps
   const tap = (p) => {
@@ -204,7 +206,13 @@ function usePutt(round, holeIdx, hole) {
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 
-function GreenPanel({ putt }) {
+function GreenPanel({ putt, hole, status }) {
+  if (!hole.green) return <div className="map-instr">Tap the middle of the green to read it<div className="map-instr small">Pinch to zoom. This saves the green for everyone.</div></div>;
+  if (!hole.elev?.g) {
+    return status === 'error'
+      ? <div className="map-instr">Couldn't load the slope survey for this green<div className="map-instr small">It needs signal once. Close this and open it again, and it's saved on your phone after that.</div></div>
+      : <div className="map-instr">Loading the slope survey for this green…<div className="map-instr small">Takes a few seconds the first time, then it works with no signal.</div></div>;
+  }
   const tilt = putt.tilt && putt.tilt.avgPct >= 0.8
     ? `This green falls about ${putt.tilt.avgPct}% toward the ${COMPASS[Math.round(((putt.tilt.angle + 360) % 360) / 45) % 8]}.`
     : 'This green is fairly flat.';

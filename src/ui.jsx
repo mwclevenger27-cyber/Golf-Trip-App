@@ -55,3 +55,16 @@ export function CourseArt({ round }) {
   const src = COURSE_ART[round?.round_no];
   return src ? <img className="course-art" src={src} alt={`${round.name} course map`} loading="lazy" /> : null;
 }
+
+// The round and hole you're on, shared by the Score and Caddie tabs.
+const SPOT_KEY = 'golf-trip-hole';
+export function readSpot(trip) {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(SPOT_KEY));
+    if (s && trip.rounds.some((r) => r.id === s.roundId)) return s;
+  } catch { /* ignore */ }
+  return null;
+}
+export function saveSpot(roundId, hole) {
+  try { sessionStorage.setItem(SPOT_KEY, JSON.stringify({ roundId, hole })); } catch { /* ignore */ }
+}

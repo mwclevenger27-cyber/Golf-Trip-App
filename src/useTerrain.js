@@ -14,6 +14,8 @@ function cached(key) {
 // so it works with no signal on the course.
 export function useCourseTerrain(round, current) {
   const [terrain, setTerrain] = useState({});
+  // Per hole: 'loading' while the survey downloads, 'error' if it couldn't.
+  const [status, setStatus] = useState({});
   const sig = round.holes.map((h) => (h.green ? `${h.green.lat},${h.green.lng},${h.tee?.lat}` : '')).join('|');
 
   useEffect(() => {
@@ -27,24 +29,35 @@ export function useCourseTerrain(round, current) {
       if (hit) found[i] = hit;
     }
     setTerrain(found);
+    const st = {};
+    for (const i of order) if (round.holes[i].green && !found[i]) st[i] = 'loading';
+    setStatus({ ...st });
     (async () => {
       for (const i of order) {
         const h = round.holes[i];
         if (!live || !h.green || found[i]) continue;
         try {
           const t = await holeTerrain(h);
-          if (!t || !live) continue;
+          if (!live) return;
+          if (!t) { st[i] = 'error'; setStatus({ ...st }); continue; }
           found[i] = t;
+          delete st[i];
           try { localStorage.setItem(keyFor(round, i, h), JSON.stringify(t)); } catch { clearOld(round.id); }
           setTerrain({ ...found });
-        } catch { /* no signal: try again next time */ }
+          setStatus({ ...st });
+        } catch {
+          // No signal: try again next time the tab opens.
+          if (!live) return;
+          st[i] = 'error';
+          setStatus({ ...st });
+        }
       }
     })();
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round.id, sig]);
 
-  return terrain;
+  return { terrain, status };
 }
 
 // Out of room: drop other rounds' saved terrain.

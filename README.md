@@ -33,3 +33,14 @@ npm run dev                      # local app
 npm test                         # golf math tests
 node scripts/make-setup-sql.js   # rebuild setup.sql after editing src/lib/courses.js
 ```
+
+## AI Caddie tab (free, works offline)
+
+Tabs are now Leaderboard, Score, Caddie, Chat and Trip (Players lives inside Trip).
+The Caddie tab holds the GPS yardages, carries, wind, plays-like numbers and the
+green read, plus a caddie you can type or talk to (the phone's own speech
+recognition). Its advice comes from a playbook in `src/lib/caddie.js` built from
+strokes-gained research, GOLFTEC aiming data and the Rules of Golf, and adjusts
+to each player's handicap, today's card and the trip. Players can set their own
+club distances (saved on their phone). A live Claude mode can be added later
+behind a server function.

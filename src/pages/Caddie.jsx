@@ -8,6 +8,7 @@ import { WIND_CREDIT } from '../lib/wind.js';
 import { useCourseTerrain, useWind } from '../useTerrain.js';
 import { useGps, gpsWanted, useWakeLock } from '../useGps.js';
 import MapSheet from '../MapSheet.jsx';
+import GreenReader from '../GreenReader.jsx';
 import { HoleSketch } from '../CourseMap.jsx';
 import { useAutoMap } from '../useAutoMap.js';
 
@@ -34,7 +35,8 @@ function CaddieFor({ trip, api, me }) {
 
   const h = round.holes[hole];
   const [gpsOn, setGpsOn] = useState(gpsWanted);
-  const [map, setMap] = useState(null); // null | 'map' | 'green'
+  const [map, setMap] = useState(null); // null | 'map' | 'setup'
+  const [reader, setReader] = useState(false);
   const gps = useGps(gpsOn || !!map);
   useWakeLock(true);
   const { terrain, status: terrainStatus } = useCourseTerrain(round, hole);
@@ -102,7 +104,7 @@ function CaddieFor({ trip, api, me }) {
         )}
         <div className="caddie-tools">
           <button onClick={() => setMap('map')}>Hole map</button>
-          <button className="gold" onClick={() => setMap('green')}>Green read</button>
+          <button className="gold" onClick={() => (h.green ? setReader(true) : setMap('setup'))}>Green read</button>
         </div>
         <div className="hole-strip">
           {round.holes.map((_, i) => (
@@ -134,7 +136,19 @@ function CaddieFor({ trip, api, me }) {
       </p>
 
       {custom.editing && <ClubsSheet index={index} custom={custom} />}
-      {map && <MapSheet round={round} hole={hole} setHole={setHole} gps={gps} api={api} terrain={terrain} terrainStatus={terrainStatus} wind={wind} startMode={map} onClose={() => setMap(null)} />}
+      {reader && (view.elev?.g
+        ? <GreenReader hole={view} holeNo={hole} gpsPos={gps.pos} onClose={() => setReader(false)} />
+        : (
+          <Sheet title={`Green ${hole + 1}`} onClose={() => setReader(false)}>
+            <p className="muted">
+              {terrainStatus[hole] === 'error'
+                ? "Couldn't download the slope survey for this green. It needs signal once, then it's saved on your phone. Close this and try again in a moment."
+                : 'Downloading the slope survey for this green. It takes a few seconds the first time, then works with no signal.'}
+            </p>
+            <div className="sheet-actions"><button className="btn btn-primary" onClick={() => setReader(false)}>OK</button></div>
+          </Sheet>
+        ))}
+      {map && <MapSheet onGreenRead={() => { setMap(null); setReader(true); }} round={round} hole={hole} setHole={setHole} gps={gps} api={api} terrain={terrain} terrainStatus={terrainStatus} wind={wind} startMode={map} onClose={() => setMap(null)} />}
     </>
   );
 }

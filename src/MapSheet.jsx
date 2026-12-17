@@ -9,7 +9,7 @@ import { WIND_CREDIT } from './lib/wind.js';
 import { useGps } from './useGps.js';
 
 // Full-screen hole map with big yardages, plus the one-time pin setup.
-export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, onClose, terrain = {}, terrainStatus = {}, wind, startMode = 'map' }) {
+export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, onClose, terrain = {}, terrainStatus = {}, wind, startMode = 'map', onGreenRead }) {
   const ownGps = useGps(!sharedGps);
   const gps = sharedGps || ownGps;
   const [mode, setMode] = useState(startMode); // map | setup | green
@@ -123,7 +123,8 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
       <div className="map-bottom">
         {setup && (
           <div className="map-instr">
-            {step === 'green' ? `Tap the middle of the green on hole ${hole + 1}` : `Now tap the tee on hole ${hole + 1} (or skip)`}
+            {step === 'green' ? `Tap the middle of the green on hole ${hole + 1}` : `Now tap the tee on hole ${hole + 1}, or Skip tee`}
+            <div className="map-instr small">{mapped} of 18 greens marked. Each one you mark works for everyone.</div>
           </div>
         )}
         {mode === 'green' && <GreenPanel putt={putt} hole={h} status={terrainStatus[hole]} />}
@@ -160,7 +161,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
             </>
           ) : (
             <>
-              <button className="btn btn-gold" onClick={() => setMode('green')}>Green read</button>
+              {h.green && <button className="btn btn-gold" onClick={() => (onGreenRead ? onGreenRead() : setMode('green'))}>Green read</button>}
               <button className="btn" onClick={() => setSetup(true)}>Set pins</button>
               {mapped < 18 && <button className="btn" onClick={autoFind} disabled={!!busy}>Find holes</button>}
               {mapped > 0 && <button className="btn" onClick={offline} disabled={!!busy}>Save offline</button>}

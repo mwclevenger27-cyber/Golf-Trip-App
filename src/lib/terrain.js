@@ -165,7 +165,7 @@ const STIMP_SPEED = 1.83; // m/s a ball leaves a Stimpmeter ramp
 
 // Rolls a ball across the green grid. Returns where it stops and how far left
 // or right of the ball→pin line it was when it reached the pin's distance.
-function roll(g, ball, axis, dist, angle, speed, decel) {
+function roll(g, ball, axis, dist, angle, speed, decel, path) {
   const ca = Math.cos(angle), sa = Math.sin(angle);
   // Rotate the aim clockwise (to the right) by `angle`.
   let vx = (axis.e * ca + axis.n * sa) * speed;
@@ -187,6 +187,7 @@ function roll(g, ball, axis, dist, angle, speed, decel) {
     vy += (-G * ROLL * sl.dn + fy) * dt;
     x += vx * dt;
     y += vy * dt;
+    if (path && Math.round(t / dt) % 5 === 0) path.push({ e: x, n: y });
     const along = (x - ball.e) * axis.e + (y - ball.n) * axis.n;
     if (lateralAtPin === null && along >= dist) lateralAtPin = (x - ball.e) * right.e + (y - ball.n) * right.n;
   }
@@ -198,10 +199,12 @@ function roll(g, ball, axis, dist, angle, speed, decel) {
 // Reads a putt from ball to pin (lat/lng). Speed is set so the ball would
 // finish about 18 inches past the hole. Returns null off the surveyed green.
 export function puttRead(hole, ballPt, pinPt, stimpFt = 10) {
-  const g = hole?.elev?.g;
+  return puttReadUtm(hole?.elev?.g, toUtm(ballPt), toUtm(pinPt), stimpFt);
+}
+
+// Same, with the ball and pin already in UTM metres.
+export function puttReadUtm(g, ball, pin, stimpFt = 10) {
   if (!g) return null;
-  const ball = toUtm(ballPt);
-  const pin = toUtm(pinPt);
   const zb = heightAt(g, ball);
   const zp = heightAt(g, pin);
   if (zb === null || zp === null) return null;
@@ -234,6 +237,11 @@ export function puttRead(hole, ballPt, pinPt, stimpFt = 10) {
     angle = (lo + hi) / 2;
   }
 
+  const speed = speedFor(angle);
+  const path = [{ e: ball.e, n: ball.n }];
+  roll(g, ball, axis, dist, angle, speed, decel, path);
+  // The flat putt that needs the same pace: "hit it like a 25 footer".
+  const likeFt = Math.max(1, Math.round(((speed * speed) / (2 * decel) - 0.45) * M_TO_FT));
   const aimIn = Math.tan(angle) * dist * 39.37; // + right of the hole
   const riseIn = (zp - zb) * 39.37;
   const cups = Math.abs(aimIn) / CUP_IN;
@@ -244,6 +252,9 @@ export function puttRead(hole, ballPt, pinPt, stimpFt = 10) {
     cups: Math.round(cups * 2) / 2,
     breaks: Math.abs(aimIn) < 1.5 ? 'straight' : aimIn < 0 ? 'right' : 'left',
     aimPt: fromUtm({ e: pin.e + axis.n * Math.tan(angle) * dist, n: pin.n - axis.e * Math.tan(angle) * dist }),
+    aimUtm: { e: pin.e + axis.n * Math.tan(angle) * dist, n: pin.n - axis.e * Math.tan(angle) * dist },
+    likeFt,
+    path,
   };
 }
 

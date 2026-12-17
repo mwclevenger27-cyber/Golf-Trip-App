@@ -9,7 +9,6 @@ import { useCourseTerrain, useWind } from '../useTerrain.js';
 import { useGps, gpsWanted, useWakeLock } from '../useGps.js';
 import MapSheet from '../MapSheet.jsx';
 import GreenReader from '../GreenReader.jsx';
-import { HoleSketch } from '../CourseMap.jsx';
 import { useAutoMap } from '../useAutoMap.js';
 import { useHoleGreen } from '../useGreens.js';
 
@@ -136,7 +135,6 @@ function CaddieFor({ trip, api, me }) {
         </div>
         <h3 className="caddie-title">{plan.title}</h3>
         <div className="overview-body">
-          <HoleSketch hole={h} />
           <ul className="caddie-lines">{plan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
         </div>
       </div>

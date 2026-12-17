@@ -320,11 +320,12 @@ function useCanvas(ref, field, opts) {
       p.x = -HALF + ((k % N) + Math.random()) * RES;
       p.y = HALF - (Math.floor(k / N) + Math.random()) * RES;
       p.age = 0;
-      p.life = 60 + Math.random() * 60;
+      p.life = 160 + Math.random() * 120;
       p.trail = [];
       return p;
     };
-    for (let i = 0; i < 260; i++) parts.push(spawn({}));
+    // Fewer, slower lines so the slope reads calmly.
+    for (let i = 0; i < 110; i++) parts.push(spawn({}));
 
     // 2D view transform (fit the green's box).
     const b = field.box;
@@ -413,15 +414,15 @@ function useCanvas(ref, field, opts) {
         const gxv = field.gx[k], gyv = field.gy[k];
         const s = Math.hypot(gxv, gyv);
         if (s < 0.003) { p.age += 4; } else {
-          const v = Math.min(0.09, s * 2.2);
+          const v = Math.min(0.035, s * 0.9);
           p.x -= (gxv / s) * v;
           p.y -= (gyv / s) * v;
         }
         p.age++;
         p.trail.push([p.x, p.y]);
-        if (p.trail.length > 14) p.trail.shift();
+        if (p.trail.length > 24) p.trail.shift();
         if (p.trail.length < 2) continue;
-        const fade = Math.min(1, p.age / 12, (p.life - p.age) / 12);
+        const fade = Math.min(1, p.age / 30, (p.life - p.age) / 30);
         ctx.strokeStyle = `rgba(255,255,255,${(three ? 0.8 : 0.6) * fade})`;
         ctx.lineWidth = three ? 1.8 : 1.4;
         ctx.beginPath();

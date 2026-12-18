@@ -97,6 +97,10 @@ export function inBounds(course, p) {
 // example) is ignored so the real greens take over.
 export function strayGreen(course, green) {
   if (!course || !green) return false;
-  if (course.bounds) return !inBounds(course, green);
+  if (course.bounds) {
+    // Only ignore pins that are nowhere near (another state), never hand-placed ones on the property.
+    const b = course.bounds;
+    return distanceYards(green, { lat: (b[0][0] + b[1][0]) / 2, lng: (b[0][1] + b[1][1]) / 2 }) > 20000;
+  }
   return !course.greens.some((g) => distanceYards(green, pt(g.c)) < 400);
 }

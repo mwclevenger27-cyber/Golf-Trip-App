@@ -17,7 +17,14 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
   const gps = sharedGps || ownGps;
   const [mode, setMode] = useState(startMode === 'setup' ? 'map' : startMode); // map | spot | green
   const course = useCourseGreens(round.round_no);
-  const bounds = course?.bounds;
+  // The course area, stretched to hold any pins already saved so nothing is ever cut off.
+  const bounds = useMemo(() => {
+    const b = course?.bounds;
+    if (!b) return undefined;
+    const pts = round.holes.flatMap((x) => [x.green, x.tee]).filter(Boolean);
+    return [[Math.min(b[0][0], ...pts.map((p) => p.lat - 0.002)), Math.min(b[0][1], ...pts.map((p) => p.lng - 0.002))],
+      [Math.max(b[1][0], ...pts.map((p) => p.lat + 0.002)), Math.max(b[1][1], ...pts.map((p) => p.lng + 0.002))]];
+  }, [course, round.holes]);
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
   const h0 = round.holes[hole];

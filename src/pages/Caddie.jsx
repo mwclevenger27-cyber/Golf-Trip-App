@@ -34,7 +34,7 @@ function CaddieFor({ trip, api, me }) {
   useEffect(() => saveSpot(round.id, hole), [round.id, hole]);
 
   const [gpsOn, setGpsOn] = useState(gpsWanted);
-  const [map, setMap] = useState(null); // null | 'map' | 'setup'
+  const [map, setMap] = useState(null); // null | 'map'
   const [reader, setReader] = useState(false);
   const gps = useGps(gpsOn || !!map);
   useWakeLock(true);
@@ -79,7 +79,7 @@ function CaddieFor({ trip, api, me }) {
           </div>
           <button className="arrow" aria-label="Next hole" onClick={() => setHole(Math.min(17, hole + 1))} disabled={hole === 17}>›</button>
         </div>
-        <button className="yard-bar" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap(h.green ? 'map' : 'setup') : null)}>
+        <button className="yard-bar" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap('map') : null)}>
           {shot ? (
             <>
               <span><small>F</small>{shot.front}</span>
@@ -119,7 +119,7 @@ function CaddieFor({ trip, api, me }) {
         )}
         <div className="caddie-tools">
           <button onClick={() => setMap('map')}>Hole map</button>
-          <button className="gold" onClick={() => (h.green ? setReader(true) : course && !gpsOn ? setGpsOn(true) : setMap('setup'))}>Green read</button>
+          <button className="gold" onClick={() => (h.green ? setReader(true) : course && !gpsOn ? setGpsOn(true) : setMap('map'))}>Green read</button>
         </div>
         <div className="hole-strip">
           {round.holes.map((_, i) => (

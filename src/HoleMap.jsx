@@ -15,7 +15,7 @@ const mid = (a, b) => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
 // In setup mode a tap is handed to onTap instead, to place pins.
 // focus="green" zooms in on the green (putt reads); marks are extra dots,
 // e.g. the pin and your ball, joined by a line.
-export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCenter, focus, marks, arrows }) {
+export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCenter, focus, marks, arrows, bounds }) {
   const el = useRef(null);
   const map = useRef(null);
   const layers = useRef(null);
@@ -25,7 +25,11 @@ export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCente
   props.current = { setup, onTap };
 
   useEffect(() => {
-    const m = L.map(el.current, { zoomControl: false, attributionControl: true, tap: true }).setView(MYRTLE, 13);
+    // The map can't wander off this course, so there's no world to get lost in.
+    const m = L.map(el.current, {
+      zoomControl: false, attributionControl: true, tap: true,
+      ...(bounds ? { maxBounds: L.latLngBounds(bounds), maxBoundsViscosity: 1, minZoom: 14 } : {}),
+    }).setView(bounds ? L.latLngBounds(bounds).getCenter() : MYRTLE, bounds ? 16 : 13);
     L.tileLayer(TILE_URL, { maxNativeZoom: 19, maxZoom: 20, attribution: 'Imagery © Esri' }).addTo(m);
     layers.current = L.layerGroup().addTo(m);
     tapRef.current = L.layerGroup().addTo(m);

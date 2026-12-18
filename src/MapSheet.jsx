@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import HoleMap from './HoleMap.jsx';
-import { greenYardages, distanceYards, assignHazards } from './lib/geo.js';
-import { mapCourse } from './useAutoMap.js';
-import { lookUpCourse, saveMapsOffline } from './lib/courseLookup.js';
+import { greenYardages, distanceYards } from './lib/geo.js';
+import { saveMapsOffline } from './lib/courseLookup.js';
 import { shotInfo, hazardText } from './lib/shot.js';
 import { slopeArrows, greenTilt, puttRead, describePutt } from './lib/terrain.js';
 import { WIND_CREDIT } from './lib/wind.js';
-import { useGps } from './useGps.js';
+import { useGps, setMySpot } from './useGps.js';
+import { useCourseGreens } from './useGreens.js';
+import { inBounds } from './lib/greenPick.js';
 
-// Full-screen hole map with big yardages, plus the one-time pin setup.
+// Full-screen hole map with big yardages. Locked to this course. Nobody can
+// move a green by tapping: you can only say where you are (this phone only),
+// or save the green you're standing on.
 export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, onClose, terrain = {}, terrainStatus = {}, wind, startMode = 'map', onGreenRead }) {
   const ownGps = useGps(!sharedGps);
   const gps = sharedGps || ownGps;
-  const [mode, setMode] = useState(startMode); // map | setup | green
-  const setup = mode === 'setup';
-  const setSetup = (on) => setMode(on ? 'setup' : 'map');
-  const [step, setStep] = useState('green');
+  const [mode, setMode] = useState(startMode === 'setup' ? 'map' : startMode); // map | spot | green
+  const course = useCourseGreens(round.round_no);
+  const bounds = course?.bounds;
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
   const h0 = round.holes[hole];
@@ -25,8 +27,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
   const from = near ? gps.pos : h.tee;
   const y = from ? shotInfo(h, from, wind) || greenYardages(from, h) : null;
   const putt = usePutt(round, hole, h);
-  const anyPin = round.holes.find((x) => x.green || x.tee);
-  const fallbackCenter = anyPin ? anyPin.green || anyPin.tee : null;
+  const fallbackCenter = bounds ? { lat: (bounds[0][0] + bounds[1][0]) / 2, lng: (bounds[0][1] + bounds[1][1]) / 2 } : null;
 
   // Latest pins, so a quick green-then-tee tap never saves over the green.
   const holesRef = useRef(round.holes);
@@ -36,52 +37,12 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
     return api.saveRound({ id: round.id, holes: holesRef.current });
   };
 
-  const onTap = (p) => {
-    if (step === 'green') {
-      saveHole({ green: p, green_shape: undefined });
-      setStep('tee');
-    } else {
-      saveHole({ tee: p });
-      setStep('green');
-      if (hole < 17) setHole(hole + 1);
-    }
-  };
-
-  const autoFind = async () => {
-    setBusy('Looking up the course…');
-    setNote('');
-    try {
-      const found = await lookUpCourse(round);
-      const count = Object.keys(found.holes).length;
-      if (count || found.hazards.length) {
-        holesRef.current = mapCourse({ holes: holesRef.current }, found);
-        await api.saveRound({ id: round.id, holes: holesRef.current });
-      }
-      setNote(count === 18
-        ? 'Found all 18 holes, plus the water and bunkers. Flip through and check the flags look right.'
-        : count
-          ? `Found ${count} of 18 holes. Tap "Set pins" to place the rest.`
-          : "Couldn't find this course's holes in the public map. Use \"Set pins\" to place them, about 10 minutes.");
-    } catch (e) {
-      setNote(`Lookup didn't work (${e.message}). Check your connection, or place pins by hand.`);
-    }
-    setBusy('');
-  };
-
-  // Water and bunkers for holes placed by hand.
-  const loadHazards = async () => {
-    try {
-      const found = await lookUpCourse(round);
-      if (!found.hazards.length) return;
-      holesRef.current = assignHazards(holesRef.current, found.hazards);
-      await api.saveRound({ id: round.id, holes: holesRef.current });
-    } catch { /* bonus only */ }
-  };
-
-  const finishSetup = () => {
-    setSetup(false);
-    setStep('green');
-    loadHazards();
+  // Save the green you're standing on, for everyone. Uses your GPS spot, not a
+  // tap, and asks first.
+  const here = gps.pos && !gps.manual && inBounds(course, gps.pos);
+  const saveHere = () => {
+    if (!window.confirm(`Save where you're standing as the green for hole ${hole + 1}? Everyone will see it.`)) return;
+    saveHole({ green: { lat: gps.pos.lat, lng: gps.pos.lng }, green_shape: undefined });
   };
 
   const offline = async () => {
@@ -112,8 +73,9 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
         hole={h}
         holeNo={hole}
         gps={gps}
+        bounds={bounds}
         setup={mode !== 'map'}
-        onTap={mode === 'green' ? (h.green ? putt.tap : (p) => saveHole({ green: p, green_shape: undefined })) : onTap}
+        onTap={mode === 'green' ? (h.green ? putt.tap : undefined) : mode === 'spot' ? (p) => { setMySpot(p); setMode('map'); } : undefined}
         fallbackCenter={fallbackCenter}
         focus={mode === 'green' ? 'green' : undefined}
         marks={mode === 'green' ? putt.marks : undefined}
@@ -121,12 +83,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
       />
 
       <div className="map-bottom">
-        {setup && (
-          <div className="map-instr">
-            {step === 'green' ? `Tap the middle of the green on hole ${hole + 1}` : `Now tap the tee on hole ${hole + 1}, or Skip tee`}
-            <div className="map-instr small">{mapped} of 18 greens marked. Each one you mark works for everyone.</div>
-          </div>
-        )}
+        {mode === 'spot' && <div className="map-instr">Tap the map where you're standing. This is only on your phone.</div>}
         {mode === 'green' && <GreenPanel putt={putt} hole={h} status={terrainStatus[hole]} />}
         {mode === 'map' && y && (y.hazards?.length > 0 || y.wind) && (
           <div className="hazards">
@@ -144,16 +101,14 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
             {y.elevFt ? ` · ${Math.abs(y.elevFt)} ft ${y.elevFt > 0 ? 'uphill' : 'downhill'}` : ''} · tap the map to measure a layup
           </div>
         )}
-        {mode === 'map' && !h.green && <div className="map-instr">No flag for this hole yet. Tap "Set pins" to place it, or "Find holes" to look the course up.</div>}
+        {mode === 'map' && !h.green && <div className="map-instr">{here ? 'No green saved for this hole yet. When you are standing on it, tap "Save this green".' : 'The green for this hole shows up once you are on the hole.'}</div>}
+        {gps.manual && mode === 'map' && <div className="map-instr small">Using the spot you set by hand.</div>}
         {gps.error && mode === 'map' && <div className="map-instr small">{gps.error}</div>}
         {(busy || note) && <div className="map-instr small">{busy || note}</div>}
         <div className="map-actions">
           <button className="btn" onClick={() => setHole(Math.max(0, hole - 1))} disabled={hole === 0}>‹</button>
-          {setup ? (
-            <>
-              {step === 'tee' && <button className="btn" onClick={() => { setStep('green'); if (hole < 17) setHole(hole + 1); }}>Skip tee</button>}
-              <button className="btn btn-primary" onClick={finishSetup}>Done</button>
-            </>
+          {mode === 'spot' ? (
+            <button className="btn btn-primary" onClick={() => setMode('map')}>Cancel</button>
           ) : mode === 'green' ? (
             <>
               {h.elev?.g && putt.pin && <button className="btn" onClick={putt.movePin}>Move pin</button>}
@@ -162,8 +117,8 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
           ) : (
             <>
               {h.green && <button className="btn btn-gold" onClick={() => (onGreenRead ? onGreenRead() : setMode('green'))}>Green read</button>}
-              <button className="btn" onClick={() => setSetup(true)}>Set pins</button>
-              {mapped < 18 && <button className="btn" onClick={autoFind} disabled={!!busy}>Find holes</button>}
+              {!h.green && here && <button className="btn btn-gold" onClick={saveHere}>Save this green</button>}
+              {gps.manual ? <button className="btn" onClick={() => setMySpot(null)}>Use GPS</button> : <button className="btn" onClick={() => setMode('spot')}>I'm here</button>}
               {mapped > 0 && <button className="btn" onClick={offline} disabled={!!busy}>Save offline</button>}
             </>
           )}

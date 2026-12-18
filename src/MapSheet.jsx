@@ -49,7 +49,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
   const here = gps.pos && !gps.manual && inBounds(course, gps.pos);
   const saveHere = () => {
     if (!window.confirm(`Save where you're standing as the green for hole ${hole + 1}? Everyone will see it.`)) return;
-    saveHole({ green: { lat: gps.pos.lat, lng: gps.pos.lng }, green_shape: undefined });
+    saveHole({ green: { lat: gps.pos.lat, lng: gps.pos.lng }, green_shape: undefined, guess: false });
   };
 
   const offline = async () => {
@@ -81,6 +81,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
         holeNo={hole}
         gps={gps}
         bounds={bounds}
+        course={course}
         setup={mode !== 'map'}
         onTap={mode === 'green' ? (h.green ? putt.tap : undefined) : mode === 'spot' ? (p) => { setMySpot(p); setMode('map'); } : undefined}
         fallbackCenter={fallbackCenter}
@@ -108,6 +109,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
             {y.elevFt ? ` · ${Math.abs(y.elevFt)} ft ${y.elevFt > 0 ? 'uphill' : 'downhill'}` : ''} · tap the map to measure a layup
           </div>
         )}
+        {mode === 'map' && h.guess && <div className="map-instr small">Best guess for this green from the course map. Stand on the real one and it fixes itself.</div>}
         {mode === 'map' && !h.green && <div className="map-instr">{here ? 'No green saved for this hole yet. When you are standing on it, tap "Save this green".' : 'The green for this hole shows up once you are on the hole.'}</div>}
         {gps.manual && mode === 'map' && <div className="map-instr small">Using the spot you set by hand.</div>}
         {gps.error && mode === 'map' && <div className="map-instr small">{gps.error}</div>}
@@ -124,7 +126,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
           ) : (
             <>
               {h.green && <button className="btn btn-gold" onClick={() => (onGreenRead ? onGreenRead() : setMode('green'))}>Green read</button>}
-              {!h.green && here && <button className="btn btn-gold" onClick={saveHere}>Save this green</button>}
+              {(!h.green || h.guess) && here && <button className="btn btn-gold" onClick={saveHere}>Save this green</button>}
               {gps.manual ? <button className="btn" onClick={() => setMySpot(null)}>Use GPS</button> : <button className="btn" onClick={() => setMode('spot')}>I'm here</button>}
               {mapped > 0 && <button className="btn" onClick={offline} disabled={!!busy}>Save offline</button>}
             </>

@@ -15,10 +15,11 @@ const mid = (a, b) => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
 // In setup mode a tap is handed to onTap instead, to place pins.
 // focus="green" zooms in on the green (putt reads); marks are extra dots,
 // e.g. the pin and your ball, joined by a line.
-export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCenter, focus, marks, arrows, bounds }) {
+export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCenter, focus, marks, arrows, bounds, course }) {
   const el = useRef(null);
   const map = useRef(null);
   const layers = useRef(null);
+  const base = useRef(null);
   const tapRef = useRef(null);
   const target = useRef(null);
   const props = useRef({});
@@ -31,6 +32,7 @@ export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCente
       ...(bounds ? { maxBounds: L.latLngBounds(bounds), maxBoundsViscosity: 1, minZoom: 14 } : {}),
     }).setView(bounds ? L.latLngBounds(bounds).getCenter() : MYRTLE, bounds ? 16 : 13);
     L.tileLayer(TILE_URL, { maxNativeZoom: 19, maxZoom: 20, attribution: 'Imagery © Esri' }).addTo(m);
+    base.current = L.layerGroup().addTo(m);
     layers.current = L.layerGroup().addTo(m);
     tapRef.current = L.layerGroup().addTo(m);
     m.on('click', (e) => {
@@ -55,10 +57,14 @@ export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCente
     const pts = [hole?.tee, hole?.green].filter(Boolean);
     if (pts.length === 2) m.fitBounds(L.latLngBounds(pts.map((p) => [p.lat, p.lng])), { padding: [50, 70], maxZoom: 19 });
     else if (pts.length === 1) m.setView([pts[0].lat, pts[0].lng], 18);
-    else if (gps?.pos) m.setView([gps.pos.lat, gps.pos.lng], 17);
+    else if (gps?.pos && onCourse(gps.pos)) m.setView([gps.pos.lat, gps.pos.lng], 17);
+    else if (course?.greens?.length) m.fitBounds(L.latLngBounds(course.greens.map((g) => g.c)), { padding: [30, 30] });
+    else if (bounds) m.fitBounds(L.latLngBounds(bounds));
     else if (fallbackCenter) m.setView([fallbackCenter.lat, fallbackCenter.lng], 16);
   };
   const frame = () => frameRef.current();
+  // Away from the course your own dot is meaningless: don't centre or draw it.
+  const onCourse = (p) => !bounds || L.latLngBounds(bounds).contains([p.lat, p.lng]);
   // New hole: frame it. New pins on the same hole: reframe, except while
   // placing pins, where jumping around would make the next tap miss.
   useEffect(() => {
@@ -71,16 +77,31 @@ export default function HoleMap({ hole, holeNo, gps, setup, onTap, fallbackCente
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [holeKey, focus]);
 
+  // The whole course, always on: fairways, water, bunkers and every green.
+  // Read-only, so nothing here can be moved by a tap.
+  useEffect(() => {
+    const b = base.current;
+    if (!b) return;
+    b.clearLayers();
+    if (!course) return;
+    const ll = (p) => [p[0], p[1]];
+    (course.fw || []).forEach((f) => L.polygon(f.map(ll), { color: '#9fd27a', weight: 1, fillColor: '#6fbf4a', fillOpacity: 0.22, interactive: false }).addTo(b));
+    (course.hz || []).forEach((z) => L.polygon(z.p.map(ll), z.k === 'b'
+      ? { color: '#f2e3b0', weight: 1, fillColor: '#f2e3b0', fillOpacity: 0.4, interactive: false }
+      : { color: '#4da3ff', weight: 1, fillColor: '#4da3ff', fillOpacity: 0.3, interactive: false }).addTo(b));
+    (course.greens || []).forEach((g) => L.polygon(g.s.map(ll), { color: '#E8D9AE', weight: 1.5, fillColor: '#b8f08c', fillOpacity: 0.3, interactive: false }).addTo(b));
+  }, [course]);
+
   function draw() {
     const g = layers.current;
     const t = tapRef.current;
     if (!g) return;
     g.clearLayers();
     t.clearLayers();
-    if (hole?.green_shape) L.polygon(hole.green_shape.map((p) => [p.lat, p.lng]), { color: '#E8D9AE', weight: 2, fillOpacity: 0.12 }).addTo(g);
+    if (hole?.green_shape) L.polygon(hole.green_shape.map((p) => [p.lat, p.lng]), { color: '#FFD76A', weight: 3, fillColor: '#FFD76A', fillOpacity: 0.35 }).addTo(g);
     if (hole?.tee) L.marker([hole.tee.lat, hole.tee.lng], { icon: dot('map-tee') }).addTo(g);
     if (hole?.green && focus !== 'green') L.marker([hole.green.lat, hole.green.lng], { icon: dot('map-flag', '⛳') }).addTo(g);
-    const me = gps?.pos;
+    const me = gps?.pos && onCourse(gps.pos) ? gps.pos : null;
     if (me) {
       if (gps.accuracy) L.circle([me.lat, me.lng], { radius: gps.accuracy / 1.09361, color: '#4da3ff', weight: 1, fillOpacity: 0.1 }).addTo(g);
       L.marker([me.lat, me.lng], { icon: dot('map-me') }).addTo(g);

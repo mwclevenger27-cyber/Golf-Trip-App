@@ -75,3 +75,18 @@ describe('course lock', () => {
     expect(inBounds(sc, P(33.7839, -78.9654))).toBe(true);
   });
 });
+
+describe('baked layouts', () => {
+  it("King's North has a green for all 18 holes, each used once, guesses flagged", () => {
+    const keys = Object.keys(kn.known);
+    expect(keys.length).toBe(18);
+    expect(new Set(Object.values(kn.known).map((k) => k.g)).size).toBe(18);
+    expect(Object.values(kn.known).filter((k) => k.q).length).toBe(10);
+  });
+  it('every course with public data has fairways baked in', () => {
+    for (const n of [1, 3, 4]) {
+      const c = JSON.parse(readFileSync(new URL(`../../public/greens/r${n}.json`, import.meta.url)));
+      expect(c.fw.length).toBeGreaterThan(5);
+    }
+  });
+});

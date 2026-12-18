@@ -37,7 +37,7 @@ export function useSeedKnown(round, course, api) {
     const holes = round.holes.map((h, i) => {
       const k = course.known[i];
       if (!k || (h.green && !strayGreen(course, h.green))) return h;
-      return { par: h.par, si: h.si, ...greenHole(course, k.g), tee: { lat: k.tee[0], lng: k.tee[1] } };
+      return { par: h.par, si: h.si, ...greenHole(course, k.g), tee: { lat: k.tee[0], lng: k.tee[1] }, ...(k.q ? { guess: true } : {}) };
     });
     api.saveRound({ id: round.id, holes: addHazards(course)(holes) });
   }, [round.id, course]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,23 +66,28 @@ export function useHoleGreen({ round, holeIdx, pos, course, api }) {
 
   // Standing on an unclaimed green while on this hole: that's the one. Save it.
   useEffect(() => {
-    if (h.green || !course || !pos || !tee) return;
+    if ((h.green && !h.guess) || !course || !pos || !tee) return;
     // Wait for the mapped holes to be saved first, and ignore the green you
     // were on when you got to this hole (that's the last hole's).
     if (Object.keys(course.known || {}).some((i) => !round.holes[i]?.green)) return;
     if (distanceYards(tee, pos) < 40) return;
     const gi = greenUnder(course, pos);
     if (gi < 0) return;
-    const taken = round.holes.some((x, i) => i !== holeIdx && greenIndex(course, x.green) === gi);
+    if (h.guess && greenIndex(course, h.green) === gi) {
+      // You're on the green we guessed: confirmed.
+      api.saveRound({ id: round.id, holes: round.holes.map((x, i) => (i === holeIdx ? { ...x, guess: false } : x)) });
+      return;
+    }
+    const taken = round.holes.some((x, i) => i !== holeIdx && x.guess !== true && greenIndex(course, x.green) === gi);
     const key = `${round.id}:${holeIdx}:${gi}`;
     if (taken || saving.current === key) return;
     saving.current = key;
-    const holes = round.holes.map((x, i) => (i === holeIdx ? { ...x, ...greenHole(course, gi), ...(x.tee || !tee ? {} : { tee }) } : x));
+    const holes = round.holes.map((x, i) => (i === holeIdx ? { ...x, ...greenHole(course, gi), guess: false, ...(x.tee && !x.guess || !tee ? {} : { tee }) } : x));
     const fixed = addHazards(course)([holes[holeIdx]])[0];
     api.saveRound({ id: round.id, holes: holes.map((x, i) => (i === holeIdx ? fixed : x)) });
-  }, [pos?.lat, pos?.lng, course, h.green]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pos?.lat, pos?.lng, course, h.green, h.guess]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (h.green) return { hole: h, auto: false, others: 0 };
+  if (h.green) return { hole: h, auto: false, others: 0, guess: !!h.guess };
   const pick = list.length ? list[skip % list.length] : null;
   if (!pick) return { hole: h, auto: false, others: 0 };
   const base = { ...h, ...greenHole(course, pick.gi) };

@@ -47,3 +47,15 @@ describe('real greens', () => {
     expect(candidates(kn, blank(), 9, tee, mid)[0].gi).toBe(k.g);
   });
 });
+
+describe('away from the course', () => {
+  it('does not pick a green from home', () => {
+    const home = P(38.05, -84.49);
+    expect(candidates(kn, blank(), 3, home, home)).toEqual([]);
+  });
+  it('spots an old pin that is nowhere near the course', async () => {
+    const { strayGreen } = await import('./greenPick.js');
+    expect(strayGreen(kn, P(33.7012, -78.9234))).toBe(true);
+    expect(strayGreen(kn, P(kn.greens[0].c[0], kn.greens[0].c[1]))).toBe(false);
+  });
+});

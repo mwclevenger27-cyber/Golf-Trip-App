@@ -60,6 +60,9 @@ const TYPICAL = { 3: 165, 4: 370, 5: 510 };
 // you got to the hole (your tee), `pos` is where you are now.
 export function candidates(course, holes, holeIdx, from, pos) {
   if (!course || !(from || pos)) return [];
+  // Only pick when you're actually at the course (not from home).
+  const here = pos || from;
+  if (!course.greens.some((g) => distanceYards(here, pt(g.c)) < 700)) return [];
   const taken = new Set(holes.map((h, i) => (i === holeIdx ? -1 : greenIndex(course, h.green))));
   const [lo, hi] = RANGE[holes[holeIdx].par] || RANGE[4];
   const prev = holes[holeIdx - 1]?.green;
@@ -82,4 +85,11 @@ export function candidates(course, holes, holeIdx, from, pos) {
     out.push({ gi: i, cost, yards: Math.round(d) });
   });
   return out.sort((a, b) => a.cost - b.cost).slice(0, 4);
+}
+
+// A saved green that isn't anywhere near this course (an old test pin, for
+// example) is ignored so the real greens take over.
+export function strayGreen(course, green) {
+  if (!course || !green) return false;
+  return !course.greens.some((g) => distanceYards(green, pt(g.c)) < 400);
 }

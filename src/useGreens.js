@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { assignHazards, distanceYards } from './lib/geo.js';
-import { candidates, greenHole, greenIndex, greenUnder, hazardsOf } from './lib/greenPick.js';
+import { candidates, greenHole, greenIndex, greenUnder, hazardsOf, strayGreen } from './lib/greenPick.js';
 
 const loaded = {};
 export function loadCourse(roundNo) {
@@ -30,14 +30,14 @@ const addHazards = (course) => (holes) => assignHazards(holes, hazardsOf(course)
 export function useSeedKnown(round, course, api) {
   useEffect(() => {
     if (!course?.known) return;
-    const missing = Object.entries(course.known).filter(([i]) => !round.holes[i]?.green);
+    const missing = Object.entries(course.known).filter(([i]) => !round.holes[i]?.green || strayGreen(course, round.holes[i].green));
     if (!missing.length) return;
     const flag = `greens-seeded:${round.id}`;
     try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch { /* ignore */ }
     const holes = round.holes.map((h, i) => {
       const k = course.known[i];
-      if (h.green || !k) return h;
-      return { ...h, ...greenHole(course, k.g), tee: { lat: k.tee[0], lng: k.tee[1] } };
+      if (!k || (h.green && !strayGreen(course, h.green))) return h;
+      return { par: h.par, si: h.si, ...greenHole(course, k.g), tee: { lat: k.tee[0], lng: k.tee[1] } };
     });
     api.saveRound({ id: round.id, holes: addHazards(course)(holes) });
   }, [round.id, course]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -46,7 +46,8 @@ export function useSeedKnown(round, course, api) {
 // The green for the hole you're on. A saved green wins; otherwise the app
 // picks one from where you are, and saves it once you stand on it.
 export function useHoleGreen({ round, holeIdx, pos, course, api }) {
-  const h = round.holes[holeIdx];
+  const raw = round.holes[holeIdx];
+  const h = strayGreen(course, raw.green) ? { par: raw.par, si: raw.si } : raw;
   const [tees, setTees] = useState({}); // where you were when you reached each hole
   const [skip, setSkip] = useState(0);
   const saving = useRef('');

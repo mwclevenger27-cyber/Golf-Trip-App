@@ -59,3 +59,18 @@ describe('away from the course', () => {
     expect(strayGreen(kn, P(kn.greens[0].c[0], kn.greens[0].c[1]))).toBe(false);
   });
 });
+
+describe('course lock', () => {
+  it('knows what is inside the course area', async () => {
+    const { inBounds, strayGreen } = await import('./greenPick.js');
+    expect(inBounds(kn, P(33.8021, -78.9668))).toBe(true);
+    expect(inBounds(kn, P(40.3, -76.4))).toBe(false);
+    expect(strayGreen(kn, P(40.3, -76.4))).toBe(true);
+  });
+  it('South Creek has an area even though its greens are not mapped', async () => {
+    const sc = JSON.parse(readFileSync(new URL('../../public/greens/r2.json', import.meta.url)));
+    const { inBounds } = await import('./greenPick.js');
+    expect(sc.greens).toEqual([]);
+    expect(inBounds(sc, P(33.7839, -78.9654))).toBe(true);
+  });
+});

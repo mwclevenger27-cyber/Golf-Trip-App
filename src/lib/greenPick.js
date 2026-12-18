@@ -62,7 +62,7 @@ export function candidates(course, holes, holeIdx, from, pos) {
   if (!course || !(from || pos)) return [];
   // Only pick when you're actually at the course (not from home).
   const here = pos || from;
-  if (!course.greens.some((g) => distanceYards(here, pt(g.c)) < 700)) return [];
+  if (course.bounds ? !inBounds(course, here) : !course.greens.some((g) => distanceYards(here, pt(g.c)) < 700)) return [];
   const taken = new Set(holes.map((h, i) => (i === holeIdx ? -1 : greenIndex(course, h.green))));
   const [lo, hi] = RANGE[holes[holeIdx].par] || RANGE[4];
   const prev = holes[holeIdx - 1]?.green;
@@ -87,9 +87,16 @@ export function candidates(course, holes, holeIdx, from, pos) {
   return out.sort((a, b) => a.cost - b.cost).slice(0, 4);
 }
 
+export function inBounds(course, p) {
+  const b = course?.bounds;
+  if (!b || !p) return false;
+  return p.lat >= b[0][0] && p.lat <= b[1][0] && p.lng >= b[0][1] && p.lng <= b[1][1];
+}
+
 // A saved green that isn't anywhere near this course (an old test pin, for
 // example) is ignored so the real greens take over.
 export function strayGreen(course, green) {
   if (!course || !green) return false;
+  if (course.bounds) return !inBounds(course, green);
   return !course.greens.some((g) => distanceYards(green, pt(g.c)) < 400);
 }

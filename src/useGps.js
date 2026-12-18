@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 const GPS_KEY = 'golf-trip-gps-on';
 
@@ -6,9 +6,23 @@ export function gpsWanted() {
   try { return localStorage.getItem(GPS_KEY) === '1'; } catch { return false; }
 }
 
+// "I'm here": a spot you set by hand when GPS isn't working. It lives only on
+// this phone, so it never changes anything for anyone else.
+const SPOT_KEY = 'golf-trip-my-spot';
+const listeners = new Set();
+let manual = null;
+try { manual = JSON.parse(localStorage.getItem(SPOT_KEY)); } catch { /* ignore */ }
+const subscribe = (f) => { listeners.add(f); return () => listeners.delete(f); };
+export function setMySpot(p) {
+  manual = p || null;
+  try { if (p) localStorage.setItem(SPOT_KEY, JSON.stringify(p)); else localStorage.removeItem(SPOT_KEY); } catch { /* ignore */ }
+  listeners.forEach((f) => f());
+}
+
 // Follows the phone's location while `on` is true. The browser asks for
 // permission the first time; after a yes we remember to turn it on again.
 export function useGps(on) {
+  const spot = useSyncExternalStore(subscribe, () => manual);
   const [state, setState] = useState({ pos: null, accuracy: null, error: null });
   useEffect(() => {
     if (!on) return undefined;
@@ -36,7 +50,7 @@ export function useGps(on) {
     );
     return () => navigator.geolocation.clearWatch(id);
   }, [on]);
-  return state;
+  return spot ? { pos: spot, accuracy: null, error: null, manual: true } : { ...state, manual: false };
 }
 
 // Keeps the screen from going to sleep while scoring, where the phone allows it.

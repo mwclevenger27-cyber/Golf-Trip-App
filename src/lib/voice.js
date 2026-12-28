@@ -4,10 +4,6 @@
 
 const synth = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
 
-const PREF = 'caddie-voice';
-export const savedVoice = () => { try { return localStorage.getItem(PREF) || ''; } catch { return ''; } };
-export const saveVoice = (uri) => { try { localStorage.setItem(PREF, uri); } catch { /* ignore */ } };
-
 const NOVELTY = /novelty|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|trinoids|whisper|zarvox|wobble|albert|fred|junior|ralph|superstar|eddy|flo |grandma|grandpa|reed|rocko|sandy|shelley/i;
 
 // English voices on this phone, best first: calm British male, then other British,
@@ -28,11 +24,8 @@ export function rankVoices(voices) {
 }
 
 export function pickVoice(voices) {
-  const mine = savedVoice();
-  return (mine && (voices || []).find((v) => v.voiceURI === mine)) || rankVoices(voices)[0] || null;
+  return rankVoices(voices)[0] || null;
 }
-
-export const englishVoices = () => rankVoices(synth()?.getVoices?.() || []);
 
 // iPhone only plays web speech if (a) the first speak() happens inside a tap
 // and (b) the audio session is "playback" rather than the ringer-muted default.

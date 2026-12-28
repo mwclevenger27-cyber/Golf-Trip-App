@@ -4,7 +4,7 @@ import { defaultRoundId, readSpot, saveSpot, Sheet } from '../ui.jsx';
 import { distanceYards } from '../lib/geo.js';
 import { shotInfo, hazardText } from '../lib/shot.js';
 import { buildContext, holePlan, answer, followUp, spoken, clubTable, SUGGESTIONS } from '../lib/caddie.js';
-import { speak, stopSpeaking, unlockAudio, talkText, englishVoices, savedVoice, saveVoice, speechRecognition, isHomeScreenApp } from '../lib/voice.js';
+import { speak, stopSpeaking, unlockAudio, talkText, speechRecognition, isHomeScreenApp } from '../lib/voice.js';
 import { WIND_CREDIT } from '../lib/wind.js';
 import { useCourseTerrain, useWind } from '../useTerrain.js';
 import { useGps, gpsWanted, useWakeLock } from '../useGps.js';
@@ -176,7 +176,6 @@ export function AskCaddie({ ctx, me }) {
     try { return JSON.parse(sessionStorage.getItem(key)) || []; } catch { return []; }
   });
   const [text, setText] = useState('');
-  const [voiceOpen, setVoiceOpen] = useState(false);
   const endRef = useRef(null);
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
@@ -260,46 +259,10 @@ export function AskCaddie({ ctx, me }) {
       )}
       {talk.error && <div className="caddie-note dark">{talk.error}</div>}
       {talk.supported && !talk.error && !talk.on && !chat.length && (
-        <div className="caddie-note dark">Tap Talk once. Ask, listen, then just keep talking: "what about 160?" works. Say "thanks" or tap End when you're done.</div>
+        <div className="caddie-note dark">Tap Talk once. Ask, listen, then just keep talking: "what about 160?" works. Say "thanks" or tap End when you're done. No sound? Check the silent switch and volume.</div>
       )}
-      {!talk.on && <button className="clear voice-link" onClick={() => setVoiceOpen(true)}>Change voice</button>}
-      {voiceOpen && <VoiceSheet onClose={() => setVoiceOpen(false)} />}
       {!talk.supported && <div className="caddie-note dark">Voice needs Safari or Chrome. You can still type.</div>}
     </div>
-  );
-}
-
-const ACCENTS = { GB: 'British', US: 'American', AU: 'Australian', IE: 'Irish', ZA: 'South African', IN: 'Indian', CA: 'Canadian', SC: 'Scottish' };
-const accent = (v) => ACCENTS[v.lang.replace('_', '-').split('-')[1]] || v.lang;
-
-function VoiceSheet({ onClose }) {
-  const [voices, setVoices] = useState(() => englishVoices());
-  const [sel, setSel] = useState(savedVoice());
-  useEffect(() => {
-    const s = window.speechSynthesis;
-    const f = () => setVoices(englishVoices());
-    s?.addEventListener?.('voiceschanged', f);
-    return () => s?.removeEventListener?.('voiceschanged', f);
-  }, []);
-  const choose = (v) => { setSel(v.voiceURI); saveVoice(v.voiceURI); unlockAudio(); speak("Welcome to the course. Take dead aim, and trust your swing."); };
-  const auto = !sel || !voices.some((v) => v.voiceURI === sel);
-  return (
-    <Sheet title="Caddie voice" onClose={onClose}>
-      <p className="muted" style={{ marginTop: -6 }}>Tap a voice to hear it. British voices are listed first.</p>
-      <div className="voice-list">
-        {voices.slice(0, 12).map((v, i) => (
-          <button key={v.voiceURI} className={`chip ${(auto ? i === 0 : sel === v.voiceURI) ? 'on' : ''}`} onClick={() => choose(v)}>
-            {v.name.replace(/\s*\(.*\)/, '')} · {accent(v)}{/enhanced|premium/i.test(v.name) ? ' · HD' : ''}
-          </button>
-        ))}
-        {!voices.length && <p className="muted">This browser has no voices to pick from.</p>}
-      </div>
-      <p className="muted">
-        For a smoother, more human sound on iPhone: Settings, Accessibility, Spoken Content, Voices, English (UK), and download Daniel or Arthur (the Enhanced version). Then pick it here.
-      </p>
-      <p className="muted">No sound at all? Check the silent switch on the side of the phone and the volume.</p>
-      <div className="sheet-actions"><button className="btn btn-primary" onClick={onClose}>Done</button></div>
-    </Sheet>
   );
 }
 

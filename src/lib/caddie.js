@@ -424,6 +424,24 @@ export const SUGGESTIONS = [
   'Ball went in the water',
 ];
 
+// Short follow-ups in a conversation ("what about 160?", "say that again",
+// "thanks") resolved against what was just said. Returns
+// { ask: rewritten question } | { repeat: true } | { end: true } | null.
+export function followUp(question, last) {
+  const q = ` ${question.toLowerCase().replace(/[’']/g, '').replace(/[.,!?]/g, ' ')} `.replace(/\s+/g, ' ');
+  if (has(q, ['thanks', 'thank you', 'thats all', 'that is all', 'im good', 'goodbye', 'bye', 'stop listening', 'were done', 'all set', 'nevermind', 'never mind'])) return { end: true };
+  if (last && has(q, ['say that again', 'repeat', 'again', 'what was that', 'come again', 'pardon'])) return { repeat: true };
+  const words = q.trim().split(' ').length;
+  const n = parseYards(q);
+  const ft = parseFeet(q);
+  const lead = has(q, ['what about', 'how about', 'and from', 'and if', 'what if', 'ok and', 'and']);
+  if (last && words <= 7 && (lead || words <= 3)) {
+    if (ft && last.topic === 'Putting') return { ask: `${ft} foot putt` };
+    if (n && !ft) return { ask: `what club from ${n}` };
+  }
+  return null;
+}
+
 export function answer(question, ctx) {
   const q = ` ${question.toLowerCase().replace(/[’']/g, '')} `;
   const n = parseYards(q);

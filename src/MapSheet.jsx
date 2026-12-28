@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import HoleMap from './HoleMap.jsx';
 import { greenYardages, distanceYards } from './lib/geo.js';
+import { courseFileNo } from './lib/courses.js';
 import { saveMapsOffline } from './lib/courseLookup.js';
 import { shotInfo, hazardText } from './lib/shot.js';
 import { slopeArrows, greenTilt, puttRead, describePutt } from './lib/terrain.js';
@@ -16,7 +17,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
   const ownGps = useGps(!sharedGps);
   const gps = sharedGps || ownGps;
   const [mode, setMode] = useState(startMode === 'setup' ? 'map' : startMode); // map | spot | green
-  const course = useCourseGreens(round.round_no);
+  const course = useCourseGreens(courseFileNo(round));
   // The course area, stretched to hold any pins already saved so nothing is ever cut off.
   const bounds = useMemo(() => {
     const b = course?.bounds;

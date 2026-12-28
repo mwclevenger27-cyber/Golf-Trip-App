@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchRoundWeather, TYPICAL } from './lib/weather.js';
 import { toParLabel, played, cardFor } from './lib/golf.js';
+import { courseFileNo } from './lib/courses.js';
 
 export function initials(name = '') {
   return name.split(' ').filter(Boolean).slice(0, 2).map((n) => n[0].toUpperCase()).join('');
@@ -87,7 +88,7 @@ export function RoundWeather({ round }) {
 // Course art for each round.
 const COURSE_ART = { 1: '/courses/r1.jpg', 2: '/courses/r2.jpg', 3: '/courses/r3.jpg', 4: '/courses/r4.jpg' };
 export function CourseArt({ round }) {
-  const src = COURSE_ART[round?.round_no];
+  const src = COURSE_ART[courseFileNo(round)];
   return src ? <img className="course-art" src={src} alt={`${round.name} course map`} loading="lazy" /> : null;
 }
 

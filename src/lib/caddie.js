@@ -155,6 +155,10 @@ export function threePuttLong(index) {
 
 // ---------- Context: everything the caddie knows right now ----------
 
+// A tee-to-green distance far outside what the par allows means the mapped tee spot is wrong; don't print it.
+const LEN_RANGE = { 3: [80, 250], 4: [230, 500], 5: [400, 650] };
+const lenFits = (par, len) => Boolean(len) && len >= (LEN_RANGE[par]?.[0] ?? 0) && len <= (LEN_RANGE[par]?.[1] ?? 9999);
+
 export function buildContext({ trip, round, holeIdx, player, shot, pos, custom }) {
   const index = trip.indexes[player.id]?.before[round.id] ?? Number(player.start_index) ?? 15;
   const tier = tierFor(index);
@@ -180,7 +184,7 @@ export function buildContext({ trip, round, holeIdx, player, shot, pos, custom }
     name: player.name.split(' ')[0],
     index, tier, ch, pops, risk,
     clubs: clubTable(index, custom),
-    hole: { no: holeIdx + 1, par: h.par, si: h.si, len: holeLen, hazards: h.hz?.length || 0 },
+    hole: { no: holeIdx + 1, par: h.par, si: h.si, len: holeLen, lenOk: lenFits(h.par, holeLen), hazards: h.hz?.length || 0 },
     shot, toGreen, spot,
     scoreHere: card[holeIdx],
     form,
@@ -254,7 +258,7 @@ export function holePlan(ctx) {
   else if (ctx.spot === 'fairway') title = `${ctx.toGreen} to the middle`;
   else if (ctx.spot === 'short') title = 'Around the green';
   else if (ctx.spot === 'green') title = 'On the green';
-  else title = `Par ${hole.par}${hole.len ? ` · ${hole.len} yds` : ''}`;
+  else title = `Par ${hole.par}${hole.lenOk ? ` · ${hole.len} yds` : ''}`;
 
   if (ctx.spot === 'tee' && hole.par >= 4) lines.push(...teePlan(ctx));
   else if (ctx.spot === 'tee' || ctx.spot === 'fairway') lines.push(...approachPlan(ctx));
@@ -487,7 +491,7 @@ export function answer(question, ctx) {
     return reply('Reset', mentalAnswer(q, ctx));
   }
 
-  if (has(q, ['how am i', 'how im doing', 'doing', 'standing', 'leaderboard', 'rank', 'my score', 'where am i'])) {
+  if (has(q, ['how am i', 'how im doing', 'am i doing', 'we doing', 'standing', 'leaderboard', 'rank', 'my score', 'where am i'])) {
     return reply('Your trip', statusAnswer(ctx));
   }
 

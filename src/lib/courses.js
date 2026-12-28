@@ -82,14 +82,3 @@ export const ROSTER = [
   'Lucas Maynard', 'Blake Jordan', 'Blake Hogan', 'Shawn Moore', 'Kade Sword', 'Tristan Johnson',
   "Morgan O'Brian", 'Bryant Payne', 'Brock Turner', 'Matthew Clevenger',
 ];
-
-// Course art and green data files are numbered by course (r1..r4), not by the
-// round's slot, so reordering rounds never mixes up the maps.
-export function courseFileNo(round) {
-  const n = (round?.name || '').toLowerCase();
-  if (n.includes('world tour')) return 1;
-  if (n.includes('south creek')) return 2;
-  if (n.includes('king')) return 3;
-  if (n.includes('arrowhead')) return 4;
-  return round?.round_no;
-}

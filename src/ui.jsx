@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchRoundWeather, TYPICAL } from './lib/weather.js';
 import { toParLabel, played, cardFor } from './lib/golf.js';
-import { courseFileNo } from './lib/courses.js';
+import { courseFileNo } from './useGreens.js';
 
 export function initials(name = '') {
   return name.split(' ').filter(Boolean).slice(0, 2).map((n) => n[0].toUpperCase()).join('');

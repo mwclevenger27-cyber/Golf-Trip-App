@@ -12,15 +12,29 @@ export function loadCourse(roundNo) {
   return loaded[roundNo];
 }
 
-export function useCourseGreens(roundNo) {
-  const [course, setCourse] = useState(null);
+// Which green file belongs to a course. Keyed by the course's name, not its
+// round number, so reordering the rounds never swaps the maps.
+export function courseFileNo(round) {
+  const n = (round?.name || '').toLowerCase();
+  if (n.includes('world tour')) return 1;
+  if (n.includes('south creek') || n.includes('southcreek')) return 2;
+  if (n.includes('king')) return 3;
+  if (n.includes('arrowhead')) return 4;
+  return round?.round_no;
+}
+
+// Only ever returns the course that belongs to this round. Without the check,
+// switching rounds handed the previous course to the new round for one render,
+// and that course's greens got saved onto the wrong round.
+export function useCourseGreens(round) {
+  const fileNo = courseFileNo(round);
+  const [state, setState] = useState({ fileNo: null, course: null });
   useEffect(() => {
     let live = true;
-    setCourse(null);
-    loadCourse(roundNo).then((c) => live && setCourse(c));
+    loadCourse(fileNo).then((c) => live && setState({ fileNo, course: c }));
     return () => { live = false; };
-  }, [roundNo]);
-  return course;
+  }, [fileNo]);
+  return state.fileNo === fileNo ? state.course : null;
 }
 
 const addHazards = (course) => (holes) => assignHazards(holes, hazardsOf(course));

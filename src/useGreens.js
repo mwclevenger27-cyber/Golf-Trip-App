@@ -37,6 +37,11 @@ export function useCourseGreens(round) {
   return state.fileNo === fileNo ? state.course : null;
 }
 
+// A saved green is left alone unless it is missing, stray, or an old guess
+// the course data has since confirmed or corrected (real saves are never touched).
+export const needsSeed = (course, h, k) =>
+  !h?.green || strayGreen(course, h.green) || (h.guess === true && (!k.q || greenIndex(course, h.green) !== k.g));
+
 const addHazards = (course) => (holes) => assignHazards(holes, hazardsOf(course));
 
 // Holes that public maps already number (King's North has some) are saved
@@ -44,13 +49,13 @@ const addHazards = (course) => (holes) => assignHazards(holes, hazardsOf(course)
 export function useSeedKnown(round, course, api) {
   useEffect(() => {
     if (!course?.known) return;
-    const missing = Object.entries(course.known).filter(([i]) => !round.holes[i]?.green || strayGreen(course, round.holes[i].green));
+    const missing = Object.entries(course.known).filter(([i, k]) => needsSeed(course, round.holes[i], k));
     if (!missing.length) return;
     const flag = `greens-seeded:${round.id}`;
     try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch { /* ignore */ }
     const holes = round.holes.map((h, i) => {
       const k = course.known[i];
-      if (!k || (h.green && !strayGreen(course, h.green))) return h;
+      if (!k || !needsSeed(course, h, k)) return h;
       return { par: h.par, si: h.si, ...greenHole(course, k.g), tee: { lat: k.tee[0], lng: k.tee[1] }, ...(k.q ? { guess: true } : {}) };
     });
     api.saveRound({ id: round.id, holes: addHazards(course)(holes) });

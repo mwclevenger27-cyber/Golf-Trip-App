@@ -21,7 +21,7 @@ export function courseFileNo(round) {
   if (n.includes('south creek') || n.includes('southcreek')) return 2;
   if (n.includes('king')) return 3;
   if (n.includes('arrowhead')) return 4;
-  if (n.includes('prestwick')) return 'none'; // no mapped greens yet
+  if (n.includes('prestwick')) return 5;
   return round?.round_no;
 }
 

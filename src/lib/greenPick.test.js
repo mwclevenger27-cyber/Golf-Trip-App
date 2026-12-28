@@ -89,6 +89,14 @@ describe('baked layouts', () => {
     expect(new Set(Object.values(wt.known).map((k) => k.g)).size).toBe(18);
     for (const k of Object.values(wt.known)) expect(greenUnder(wt, P(k.pin[0], k.pin[1]))).toBe(k.g);
   });
+  it('Prestwick has all 18 greens, each used once, with its own map area', () => {
+    const pw = JSON.parse(readFileSync(new URL('../../public/greens/r5.json', import.meta.url)));
+    expect(Object.keys(pw.known).length).toBe(18);
+    expect(new Set(Object.values(pw.known).map((k) => k.g)).size).toBe(18);
+    for (const k of Object.values(pw.known)) expect(greenUnder(pw, P(k.pin[0], k.pin[1]))).toBe(k.g);
+    expect(Object.values(pw.known).filter((k) => k.q).length).toBe(0);
+    expect(pw.bounds[1][0] - pw.bounds[0][0]).toBeLessThan(0.03);
+  });
   it('Arrowhead has a green for every hole of all three nines, each used once', () => {
     const ar = JSON.parse(readFileSync(new URL('../../public/greens/r4.json', import.meta.url)));
     const all = Object.values(ar.nines).flat();
@@ -97,7 +105,7 @@ describe('baked layouts', () => {
     expect(new Set(all.map((k) => k.g)).size).toBe(27);
   });
   it('every course with public data has fairways baked in', () => {
-    for (const n of [1, 3, 4]) {
+    for (const n of [1, 3, 4, 5]) {
       const c = JSON.parse(readFileSync(new URL(`../../public/greens/r${n}.json`, import.meta.url)));
       expect(c.fw.length).toBeGreaterThan(5);
     }

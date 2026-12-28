@@ -14,8 +14,8 @@ export function lieAnswer(q, ctx) {
       lines: [
         'The ball will curve left (for a righty). Aim to the right of your target and let it come back.',
         'Choke down an inch or two. The ball is closer to you, so the club is effectively longer.',
-        'Stand a little taller and keep your weight toward your heels. Swing around you, flatter than normal.',
-        high(ctx) ? 'Take one extra club and swing at 75%. Balance matters more than distance here.' : 'Swing at about 80% and finish balanced. Tipping forward is the usual miss.',
+        'Stand a little taller, with your knees flexed, and keep your weight on the balls of your feet from start to finish. The slope pulls you back toward your heels, so do not let yourself fall backward. The swing will be flatter than normal.',
+        high(ctx) ? 'Take one extra club and swing at 75%. Balance matters more than distance here.' : 'Take a little extra club and swing at about 80%. Finish balanced.',
       ],
     };
   }
@@ -24,7 +24,7 @@ export function lieAnswer(q, ctx) {
       title: 'Ball below your feet',
       lines: [
         'The ball will curve right (for a righty). Aim left of your target and let it drift back.',
-        'Bend your knees more, sit into the shot, and keep your weight on the balls of your feet. Hold that posture all the way through.',
+        'Bend your knees more, sit into the shot, and keep your weight toward your heels. The slope pulls you toward your toes, so hold that posture all the way through the swing.',
         'Grip the end of the club. You are reaching for it, so do not choke down.',
         high(ctx) ? 'Take one extra club and make a smooth 3/4 swing. A topped ball is the common miss, so stay down through it.' : 'A little extra club helps, since this lie costs a bit of distance. Stay down until the ball is gone.',
       ],
@@ -37,9 +37,9 @@ export function lieAnswer(q, ctx) {
       lines: [
         'Set your shoulders parallel to the slope, so your lead shoulder is lower. Put most of your weight on your front foot.',
         'Ball a touch back of center. The slope takes loft off the club, so the ball comes out low and runs out more.',
-        'Take a more lofted club than the number says and aim for a landing spot short of the flag. A 7-iron from here flies like a 5.',
+        'Use enough loft: take a club with more loft than the number says, and aim for a landing spot short of the flag, since it will run out.',
         'Swing along the slope and finish low. Do not try to help the ball up, that is how it gets bladed or fat.',
-        high(ctx) ? 'Misses go right and thin. Aim a little left and take a safe spot on the green over the flag.' : 'Expect a slight fade. Allow for it and trust the slope.',
+        high(ctx) ? 'Misses go right and thin. Aim a little left and play to the middle of the green over the flag.' : 'The miss tends to go right, so aim a touch left and trust the slope.',
       ],
     };
   }

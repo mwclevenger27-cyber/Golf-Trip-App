@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { coursePar, selectedTee } from '../lib/golf.js';
-import { CourseArt } from '../ui.jsx';
+import { CourseArt, RoundWeather } from '../ui.jsx';
 import Players from './Players.jsx';
 import { useAutoMap } from '../useAutoMap.js';
 
@@ -102,6 +102,7 @@ function RoundCard({ round, api }) {
           <div className="lbl" style={{ marginBottom: 2 }}>Round {round.round_no} · {round.day_label} · {round.tee_time}</div>
           <h3 className="card-title" style={{ margin: 0 }}>{round.name}</h3>
           <div className="muted">Par {coursePar(round)} · {tee.name} tees {tee.yards ? `${tee.yards} yds` : ''} · rating {tee.rating} / slope {tee.slope}</div>
+          <RoundWeather round={round} />
         </div>
         <button className="btn btn-sm" onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit'}</button>
       </div>

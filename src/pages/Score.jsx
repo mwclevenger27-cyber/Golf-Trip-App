@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { foursomes, cardFor, played, courseHandicap, strokesOnHole, playerRoundLine, toParLabel } from '../lib/golf.js';
-import { defaultRoundId, formatIndex, CourseArt, readSpot, saveSpot } from '../ui.jsx';
+import { defaultRoundId, formatIndex, CourseArt, RoundWeather, readSpot, saveSpot } from '../ui.jsx';
 import { useWakeLock } from '../useGps.js';
 import GroupsSheet from '../GroupsSheet.jsx';
 
@@ -47,6 +47,7 @@ export default function Score({ trip, api, me, meId, onCaddie }) {
           </button>
         ))}
       </div>
+      <RoundWeather round={round} />
 
       {groups.length === 0 ? (
         <div className="card">

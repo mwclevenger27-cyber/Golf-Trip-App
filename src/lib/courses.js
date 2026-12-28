@@ -79,7 +79,7 @@ export const COURSES = [
     name: 'Prestwick Country Club',
     day_label: 'Sun, Apr 4',
     play_date: '2027-04-04',
-    tee_time: 'TBD',
+    tee_time: '9:06 AM',
     holes: holes(
       [4, 4, 4, 4, 3, 5, 4, 3, 5, 4, 4, 5, 3, 4, 4, 3, 5, 4],
       [9, 1, 5, 7, 11, 15, 13, 17, 3, 10, 14, 12, 18, 4, 8, 16, 2, 6],

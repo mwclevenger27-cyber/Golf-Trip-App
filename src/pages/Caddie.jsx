@@ -3,7 +3,8 @@ import { cardFor, played } from '../lib/golf.js';
 import { defaultRoundId, readSpot, saveSpot, Sheet } from '../ui.jsx';
 import { distanceYards } from '../lib/geo.js';
 import { shotInfo, hazardText } from '../lib/shot.js';
-import { buildContext, holePlan, answer, spoken, clubTable, SUGGESTIONS } from '../lib/caddie.js';
+import { buildContext, holePlan, answer, followUp, spoken, clubTable, SUGGESTIONS } from '../lib/caddie.js';
+import { speak, stopSpeaking, unlockAudio, talkText, speechRecognition, isHomeScreenApp } from '../lib/voice.js';
 import { WIND_CREDIT } from '../lib/wind.js';
 import { useCourseTerrain, useWind } from '../useTerrain.js';
 import { useGps, gpsWanted, useWakeLock } from '../useGps.js';
@@ -132,7 +133,7 @@ function CaddieFor({ trip, api, me }) {
       <div className="card caddie-call">
         <div className="between">
           <div className="lbl">Hole overview</div>
-          <button className="say-btn" aria-label="Read it out loud" onClick={() => say(spoken(plan))}>🔊</button>
+          <button className="say-btn" aria-label="Read it out loud" onClick={() => { unlockAudio(); speak(spoken(plan)); }}>🔊</button>
         </div>
         <h3 className="caddie-title">{plan.title}</h3>
         <div className="overview-body">
@@ -169,27 +170,45 @@ function CaddieFor({ trip, api, me }) {
 
 // ---------- Ask the caddie: type or talk ----------
 
-function AskCaddie({ ctx, me }) {
+export function AskCaddie({ ctx, me }) {
   const key = `caddie-chat:${me.id}`;
   const [chat, setChat] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem(key)) || []; } catch { return []; }
   });
   const [text, setText] = useState('');
   const endRef = useRef(null);
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+  const lastRef = useRef(null);
   useEffect(() => {
     try { sessionStorage.setItem(key, JSON.stringify(chat.slice(-20))); } catch { /* ignore */ }
   }, [chat, key]);
 
-  const ask = (q, byVoice) => {
+  const scroll = () => setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  const record = (question, a) => {
+    lastRef.current = { topic: a.title, a };
+    setChat((c) => [...c, { q: question, a }].slice(-20));
+    scroll();
+  };
+
+  const ask = (q) => {
     const question = q.trim();
     if (!question) return;
-    const a = answer(question, ctx);
-    setChat((c) => [...c, { q: question, a }].slice(-20));
     setText('');
-    if (byVoice) say(spoken(a));
-    setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    record(question, answer(question, ctxRef.current));
   };
-  const mic = useListen((heard) => ask(heard, true));
+
+  // Called by the talk loop with what was heard. Returns what to say, and
+  // whether the conversation is over.
+  const handleHeard = (heard) => {
+    const f = followUp(heard, lastRef.current);
+    if (f?.end) return { say: 'Anytime. Good luck out there.', end: true };
+    if (f?.repeat) return { say: talkText(lastRef.current.a) };
+    const a = answer(f?.ask || heard, ctxRef.current);
+    record(heard, a);
+    return { say: talkText(a) };
+  };
+  const talk = useTalk(handleHeard);
 
   return (
     <div className="card caddie-ask">
@@ -203,7 +222,7 @@ function AskCaddie({ ctx, me }) {
             <div key={i}>
               <div className="bubble me">{m.q}</div>
               <div className="bubble cad">
-                <div className="between"><b>{m.a.title}</b><button className="say-btn sm" aria-label="Read it out loud" onClick={() => say(spoken(m.a))}>🔊</button></div>
+                <div className="between"><b>{m.a.title}</b><button className="say-btn sm" aria-label="Read it out loud" onClick={() => { unlockAudio(); speak(spoken(m.a)); }}>🔊</button></div>
                 <ul>{m.a.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
               </div>
             </div>
@@ -211,89 +230,125 @@ function AskCaddie({ ctx, me }) {
           <div ref={endRef} />
         </div>
       )}
-      <div className="chips caddie-suggest">
-        {SUGGESTIONS.map((s) => <button key={s} className="chip" onClick={() => ask(s)}>{s}</button>)}
-      </div>
-      <form className="ask-row" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-        <input
-          className="inp"
-          value={mic.on ? mic.heard || 'Listening…' : text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Ask anything: what club from 150?"
-          enterKeyHint="send"
-          readOnly={mic.on}
-        />
-        {mic.supported && (
-          <button type="button" className={`btn mic ${mic.on ? 'live' : ''}`} aria-label={mic.on ? 'Stop listening' : 'Talk to your caddie'} onClick={mic.on ? mic.stop : mic.start}>
-            🎤
-          </button>
-        )}
-        <button type="submit" className="btn btn-primary" disabled={!text.trim() || mic.on}>Ask</button>
-      </form>
-      {mic.error && <div className="caddie-note dark">{mic.error}</div>}
-      {mic.supported && !mic.error && !chat.length && <div className="caddie-note dark">Tap 🎤 and talk. The caddie answers out loud when you ask by voice.</div>}
+      {talk.on ? (
+        <div className="talk-live">
+          <div className={`talk-status ${talk.phase}`}>
+            {talk.phase === 'listening' ? (talk.heard || 'Listening…') : talk.phase === 'speaking' ? 'Caddie is talking…' : 'One sec…'}
+          </div>
+          <button className="btn talk-end" onClick={talk.stop}>End conversation</button>
+        </div>
+      ) : (
+        <>
+          {talk.supported && (
+            <button className="btn btn-primary talk-start" onClick={talk.start}>🎤 Talk to your caddie</button>
+          )}
+          <div className="chips caddie-suggest">
+            {SUGGESTIONS.map((s) => <button key={s} className="chip" onClick={() => ask(s)}>{s}</button>)}
+          </div>
+          <form className="ask-row" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+            <input
+              className="inp"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Or type: what club from 150?"
+              enterKeyHint="send"
+            />
+            <button type="submit" className="btn btn-primary" disabled={!text.trim()}>Ask</button>
+          </form>
+        </>
+      )}
+      {talk.error && <div className="caddie-note dark">{talk.error}</div>}
+      {talk.supported && !talk.error && !talk.on && !chat.length && (
+        <div className="caddie-note dark">Tap Talk once. Ask, listen, then just keep talking: "what about 160?" works. Say "thanks" or tap End when you're done. No sound? Check the silent switch and volume.</div>
+      )}
+      {!talk.supported && <div className="caddie-note dark">Voice needs Safari or Chrome. You can still type.</div>}
     </div>
   );
 }
 
-// Speech to text, built into the phone's browser (Safari and Chrome).
-function useListen(onText) {
-  const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+// Hands-free conversation: listen, answer out loud, listen again, until ended.
+function useTalk(handle) {
+  const SR = speechRecognition();
   const [on, setOn] = useState(false);
+  const [phase, setPhase] = useState('listening');
   const [heard, setHeard] = useState('');
   const [error, setError] = useState('');
+  const live = useRef(false);
   const rec = useRef(null);
-  const cb = useRef(onText);
-  cb.current = onText;
+  const misses = useRef(0);
+  const cb = useRef(handle);
+  cb.current = handle;
 
-  const start = () => {
-    if (!SR) return;
-    window.speechSynthesis?.cancel();
-    setError('');
+  const end = (msg = '') => {
+    live.current = false;
+    try { rec.current?.abort?.(); } catch { /* ignore */ }
+    stopSpeaking();
+    setOn(false);
     setHeard('');
+    if (msg) setError(msg);
+  };
+
+  const listen = () => {
+    if (!live.current) return;
     const r = new SR();
+    rec.current = r;
     r.lang = 'en-US';
     r.interimResults = true;
     r.maxAlternatives = 1;
     let final = '';
+    let failed = false;
+    setPhase('listening');
+    setHeard('');
     r.onresult = (e) => {
-      let live = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+      let interim = '';
+      final = '';
+      for (let i = 0; i < e.results.length; i++) {
         if (e.results[i].isFinal) final += e.results[i][0].transcript;
-        else live += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
       }
-      setHeard(final + live);
+      setHeard(final + interim);
     };
     r.onerror = (e) => {
-      setError(e.error === 'not-allowed' || e.error === 'service-not-allowed'
-        ? 'The microphone is blocked. Allow it for this site in your phone settings, or type instead.'
-        : e.error === 'no-speech' ? "Didn't hear anything. Tap 🎤 and try again." : "Couldn't catch that. Try again or type it.");
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        failed = true;
+        end(isHomeScreenApp()
+          ? "The microphone doesn't work from the home-screen icon on iPhone. Open the app in Safari instead, or type."
+          : 'The microphone is blocked. Allow it for this site in Settings, or type instead.');
+      } else if (e.error === 'aborted') failed = true;
     };
     r.onend = () => {
-      setOn(false);
-      setHeard('');
-      if (final.trim()) cb.current(final);
+      if (!live.current || failed) return;
+      const said = (final || '').trim();
+      if (!said) {
+        misses.current += 1;
+        if (misses.current >= 3) { end("Didn't hear anything, so I stopped. Tap Talk when you're ready."); return; }
+        setTimeout(listen, 250);
+        return;
+      }
+      misses.current = 0;
+      setPhase('thinking');
+      const out = cb.current(said);
+      setPhase('speaking');
+      speak(out.say, () => {
+        if (!live.current) return;
+        if (out.end) end();
+        else setTimeout(listen, 300);
+      });
     };
-    rec.current = r;
-    try {
-      r.start();
-      setOn(true);
-    } catch {
-      setError("Couldn't start the microphone. Type your question instead.");
-    }
+    try { r.start(); } catch { end("Couldn't start the microphone. Type your question instead."); }
   };
-  const stop = () => rec.current?.stop();
-  useEffect(() => () => rec.current?.abort?.(), []);
-  return { supported: !!SR, on, heard, error, start, stop };
-}
 
-function say(text) {
-  if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US';
-  u.rate = 1.03;
-  window.speechSynthesis.speak(u);
+  const start = () => {
+    if (!SR || live.current) return;
+    unlockAudio(); // must happen inside this tap or iPhone stays silent
+    setError('');
+    misses.current = 0;
+    live.current = true;
+    setOn(true);
+    listen();
+  };
+  useEffect(() => () => { live.current = false; try { rec.current?.abort?.(); } catch { /* ignore */ } stopSpeaking(); }, []);
+  return { supported: !!SR, on, phase, heard, error, start, stop: () => end() };
 }
 
 // ---------- My club distances (kept on this phone) ----------

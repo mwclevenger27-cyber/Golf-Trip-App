@@ -98,3 +98,21 @@ describe('caddie advice', () => {
     expect(makeChance(5, 0)).toBeGreaterThan(makeChance(5, 25));
   });
 });
+
+import { followUp } from './caddie.js';
+import { talkText } from './voice.js';
+describe('conversation follow-ups', () => {
+  const last = { topic: 'Putting', a: { title: 'x', lines: ['a'] } };
+  it('ends and repeats', () => {
+    expect(followUp('okay thanks', last)).toEqual({ end: true });
+    expect(followUp('say that again', last)).toEqual({ repeat: true });
+  });
+  it('carries yardage and feet', () => {
+    expect(followUp('what about 160?', { ...last, topic: 'Club' })).toEqual({ ask: 'what club from 160' });
+    expect(followUp('what about 20 feet', last)).toEqual({ ask: '20 foot putt' });
+    expect(followUp('what club from 150', null)).toBeNull();
+  });
+  it('trims spoken text', () => {
+    expect(talkText({ title: 'T', lines: ['a.', 'b.', 'c.', 'd.'] })).toContain('on your screen');
+  });
+});

@@ -279,6 +279,11 @@ textarea.inp { resize: vertical; min-height: 60px; }
 .bubble.cad ul { margin-top: 6px; }
 .caddie-suggest { margin: 8px 0 10px; }
 .caddie-suggest .chip { font-weight: 500; }
+.talk-start { width: 100%; padding: 14px; font-size: 16px; margin-top: 10px; }
+.talk-live { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.talk-status { background: var(--green-tint); border-radius: 12px; padding: 14px; text-align: center; font-weight: 600; min-height: 22px; }
+.talk-status.listening { animation: pulse 1.6s infinite; }
+.talk-end { background: #c0392b; border-color: #c0392b; color: #fff; }
 .ask-row { display: flex; gap: 6px; }
 .ask-row .inp { flex: 1; min-width: 0; }
 .ask-row .mic { padding: 10px 12px; font-size: 17px; }
@@ -322,5 +327,6 @@ textarea.inp { resize: vertical; min-height: 60px; }
 
 .wx { font-size: 13px; color: var(--ink, inherit); margin: 8px 0 2px; }
 .wx-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+
 .gr-hole-nav { display: flex; gap: 6px; justify-content: flex-end; }
 .gr-hole-nav .arrow { width: 40px; height: 40px; font-size: 22px; }

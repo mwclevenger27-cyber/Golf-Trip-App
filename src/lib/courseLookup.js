@@ -17,6 +17,7 @@ export function courseRegex(name) {
   if (n.includes('south creek') || n.includes('southcreek')) return 'South ?Creek';
   if (n.includes('king')) return "King.?s North";
   if (n.includes('arrowhead')) return 'Arrowhead';
+  if (n.includes('prestwick')) return 'Prestwick';
   return name.replace(/[^a-z0-9 ]/gi, '').split(' ').slice(0, 2).join(' ');
 }
 

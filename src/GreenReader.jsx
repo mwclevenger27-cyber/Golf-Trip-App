@@ -130,7 +130,7 @@ const VIEWS = [
 ];
 const SPEEDS = [{ label: 'Slow', stimp: 8.5 }, { label: 'Medium', stimp: 10 }, { label: 'Fast', stimp: 11.5 }];
 
-export default function GreenReader({ hole, holeNo, gpsPos, onClose }) {
+export default function GreenReader({ hole, holeNo, gpsPos, onClose, onHole }) {
   const field = useMemo(() => buildField(hole), [hole.elev, hole.green_shape]); // eslint-disable-line react-hooks/exhaustive-deps
   const [view, setView] = useState('above');
   const [yaw, setYaw] = useState(0);
@@ -175,7 +175,7 @@ export default function GreenReader({ hole, holeNo, gpsPos, onClose }) {
   if (!field) {
     return (
       <div className="gr-screen">
-        <Header holeNo={holeNo} onClose={onClose} />
+        <Header holeNo={holeNo} onClose={onClose} onHole={onHole} />
         <div className="gr-empty">The slope survey doesn't cover this green. Check that the green pin is on the green.</div>
       </div>
     );
@@ -184,7 +184,7 @@ export default function GreenReader({ hole, holeNo, gpsPos, onClose }) {
   const d = read && describePutt(read);
   return (
     <div className="gr-screen">
-      <Header holeNo={holeNo} par={hole.par} onClose={onClose} />
+      <Header holeNo={holeNo} par={hole.par} onClose={onClose} onHole={onHole} />
       <div className="gr-scroll">
         <div className="gr-views">
           {VIEWS.map((v) => <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => pickView(v)}>{v.label}</button>)}
@@ -248,7 +248,16 @@ export default function GreenReader({ hole, holeNo, gpsPos, onClose }) {
   );
 }
 
-function Header({ holeNo, par, onClose }) {
+export function GreenNotice({ holeNo, onClose, onHole, children }) {
+  return (
+    <div className="gr-screen">
+      <Header holeNo={holeNo} onClose={onClose} onHole={onHole} />
+      <div className="gr-empty">{children}</div>
+    </div>
+  );
+}
+
+function Header({ holeNo, par, onClose, onHole }) {
   return (
     <div className="map-top">
       <button className="map-close" onClick={onClose} aria-label="Close">✕</button>
@@ -256,7 +265,10 @@ function Header({ holeNo, par, onClose }) {
         <div className="num">Green {holeNo + 1}</div>
         {par && <div className="meta">Par {par} · looking from the fairway</div>}
       </div>
-      <div className="yards" />
+      <div className="yards gr-hole-nav">
+        {onHole && <button className="arrow" aria-label="Previous hole" onClick={() => onHole(-1)} disabled={holeNo === 0}>‹</button>}
+        {onHole && <button className="arrow" aria-label="Next hole" onClick={() => onHole(1)} disabled={holeNo === 17}>›</button>}
+      </div>
     </div>
   );
 }

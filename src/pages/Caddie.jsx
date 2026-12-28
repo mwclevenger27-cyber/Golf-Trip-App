@@ -8,7 +8,7 @@ import { WIND_CREDIT } from '../lib/wind.js';
 import { useCourseTerrain, useWind } from '../useTerrain.js';
 import { useGps, gpsWanted, useWakeLock } from '../useGps.js';
 import MapSheet from '../MapSheet.jsx';
-import GreenReader from '../GreenReader.jsx';
+import GreenReader, { GreenNotice } from '../GreenReader.jsx';
 import { useAutoMap } from '../useAutoMap.js';
 import { useHoleGreen } from '../useGreens.js';
 
@@ -48,6 +48,7 @@ function CaddieFor({ trip, api, me }) {
   );
   const { terrain, status: terrainStatus } = useCourseTerrain(vround, hole);
   const wind = useWind(round, gpsOn || !!map);
+  const stepHole = (d) => setHole((x) => Math.max(0, Math.min(17, x + d)));
   const view = terrain[hole] ? { ...h, elev: terrain[hole] } : h;
   const near = gps.pos && h.green && distanceYards(gps.pos, h.green) < 700;
   const shot = near ? shotInfo(view, gps.pos, wind) : null;
@@ -151,16 +152,15 @@ function CaddieFor({ trip, api, me }) {
 
       {custom.editing && <ClubsSheet index={index} custom={custom} />}
       {reader && (view.elev?.g
-        ? <GreenReader hole={view} holeNo={hole} gpsPos={gps.pos} onClose={() => setReader(false)} />
+        ? <GreenReader key={hole} hole={view} holeNo={hole} gpsPos={gps.pos} onClose={() => setReader(false)} onHole={stepHole} />
         : (
-          <Sheet title={`Green ${hole + 1}`} onClose={() => setReader(false)}>
-            <p className="muted">
-              {terrainStatus[hole] === 'error'
-                ? "Couldn't download the slope survey for this green. It needs signal once, then it's saved on your phone. Close this and try again in a moment."
+          <GreenNotice holeNo={hole} onClose={() => setReader(false)} onHole={stepHole}>
+            {!view.green
+              ? 'No green is mapped for this hole yet. Use the arrows to check another hole.'
+              : terrainStatus[hole] === 'error'
+                ? "Couldn't download the slope survey for this green. It needs signal once, then it's saved on your phone. Try again in a moment."
                 : 'Downloading the slope survey for this green. It takes a few seconds the first time, then works with no signal.'}
-            </p>
-            <div className="sheet-actions"><button className="btn btn-primary" onClick={() => setReader(false)}>OK</button></div>
-          </Sheet>
+          </GreenNotice>
         ))}
       {map && <MapSheet onGreenRead={() => { setMap(null); setReader(true); }} round={vround} hole={hole} setHole={setHole} gps={gps} api={api} terrain={terrain} terrainStatus={terrainStatus} wind={wind} startMode={map} onClose={() => setMap(null)} />}
     </>

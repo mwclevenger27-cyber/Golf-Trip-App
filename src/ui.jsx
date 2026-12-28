@@ -86,9 +86,9 @@ export function RoundWeather({ round }) {
 }
 
 // Course art for each round.
-const COURSE_ART = { 1: '/courses/r1.jpg', 2: '/courses/r2.jpg', 3: '/courses/r3.jpg', 4: '/courses/r4.jpg' };
+const COURSE_ART = { 1: '/courses/r1.jpg', 2: '/courses/r2.jpg', 3: '/courses/r3.jpg', 4: '/courses/r4.jpg', 5: '/courses/r5.jpg' };
 export function CourseArt({ round }) {
-  const src = COURSE_ART[courseFileNo(round)];
+  const src = COURSE_ART[courseFileNo(round)] || (/prestwick/i.test(round.name || '') ? COURSE_ART[5] : null);
   return src ? <img className="course-art" src={src} alt={`${round.name} course map`} loading="lazy" /> : null;
 }
 

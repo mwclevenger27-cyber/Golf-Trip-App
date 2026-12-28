@@ -77,16 +77,42 @@ describe('course lock', () => {
 });
 
 describe('baked layouts', () => {
-  it("King's North has a green for all 18 holes, each used once, guesses flagged", () => {
+  it("King's North has a green for all 18 holes, each used once, matched to the course's printed map", () => {
     const keys = Object.keys(kn.known);
     expect(keys.length).toBe(18);
     expect(new Set(Object.values(kn.known).map((k) => k.g)).size).toBe(18);
-    expect(Object.values(kn.known).filter((k) => k.q).length).toBe(10);
+    expect(Object.values(kn.known).filter((k) => k.q).length).toBe(0);
+  });
+  it('World Tour has all 18 greens (Open nine, then Championship nine), each used once', () => {
+    const wt = JSON.parse(readFileSync(new URL('../../public/greens/r1.json', import.meta.url)));
+    expect(Object.keys(wt.known).length).toBe(18);
+    expect(new Set(Object.values(wt.known).map((k) => k.g)).size).toBe(18);
+    for (const k of Object.values(wt.known)) expect(greenUnder(wt, P(k.pin[0], k.pin[1]))).toBe(k.g);
+  });
+  it('Arrowhead has a green for every hole of all three nines, each used once', () => {
+    const ar = JSON.parse(readFileSync(new URL('../../public/greens/r4.json', import.meta.url)));
+    const all = Object.values(ar.nines).flat();
+    expect(Object.keys(ar.nines).sort()).toEqual(['Cypress', 'Lakes', 'Waterway']);
+    expect(all.length).toBe(27);
+    expect(new Set(all.map((k) => k.g)).size).toBe(27);
   });
   it('every course with public data has fairways baked in', () => {
     for (const n of [1, 3, 4]) {
       const c = JSON.parse(readFileSync(new URL(`../../public/greens/r${n}.json`, import.meta.url)));
       expect(c.fw.length).toBeGreaterThan(5);
     }
+  });
+});
+
+describe('needsSeed', () => {
+  it('re-seeds old guesses but never a hand-saved green', async () => {
+    const { needsSeed } = await import('../useGreens.js');
+    const k = kn.known['10'];
+    const saved = (g, guess) => ({ ...greenHoleOf(g), ...(guess ? { guess: true } : {}) });
+    function greenHoleOf(g) { const c = kn.greens[g].c; return { green: { lat: c[0], lng: c[1] } }; }
+    expect(needsSeed(kn, saved(10, true), k)).toBe(true); // old wrong guess
+    expect(needsSeed(kn, saved(11, true), k)).toBe(true); // old guess, now confirmed
+    expect(needsSeed(kn, saved(11, false), k)).toBe(false); // real save stays
+    expect(needsSeed(kn, saved(10, false), k)).toBe(false); // even if different: someone stood there
   });
 });

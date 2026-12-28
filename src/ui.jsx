@@ -58,21 +58,37 @@ export function RoundWeather({ round }) {
   useEffect(() => {
     let live = true;
     const key = `golf-trip-wx-${round.id}-${round.tee_time}`;
+    const lastKey = `golf-trip-wxlast-${round.id}-${round.tee_time}`;
     try {
       const c = JSON.parse(sessionStorage.getItem(key));
       if (c && Date.now() - c.at < 30 * 60000) { setW(c.w); return undefined; }
     } catch { /* ignore */ }
     fetchRoundWeather(round)
-      .then((r) => { if (live) { setW(r); try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), w: r })); } catch { /* ignore */ } } })
-      .catch(() => live && setW({ kind: 'typical' }));
+      .then((r) => {
+        if (!live) return;
+        setW(r);
+        if (r.kind !== 'forecast') return;
+        try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), w: r })); } catch { /* ignore */ }
+        try { localStorage.setItem(lastKey, JSON.stringify({ at: Date.now(), w: r })); } catch { /* ignore */ }
+      })
+      .catch(() => {
+        if (!live) return;
+        // Inside the forecast window never fall back to "typical": show the last saved forecast, or say so.
+        let last = null;
+        try { last = JSON.parse(localStorage.getItem(lastKey)); } catch { /* ignore */ }
+        setW(last?.w?.kind === 'forecast' ? { ...last.w, savedAt: last.at } : { kind: 'unavailable' });
+      });
     return () => { live = false; };
   }, [round.id, round.play_date, round.tee_time]);
-  if (!w) return null;
+  if (!w || w.kind === 'none') return null;
+  if (w.kind === 'unavailable') {
+    return <div className="wx">Forecast unavailable right now<span className="wx-sub">Try again when you have signal.</span></div>;
+  }
   if (w.kind === 'forecast') {
     return (
       <div className="wx">
         <b>{w.temp}°</b> {w.text} · {w.rain}% rain · wind {w.wind} mph{w.gust > w.wind + 4 ? `, gusts ${w.gust}` : ''}
-        <span className="wx-sub">{/\d/.test(round.tee_time || '') ? `Forecast for your ${round.tee_time} tee time` : 'Forecast for the morning'}</span>
+        <span className="wx-sub">{/\d/.test(round.tee_time || '') ? `Forecast for your ${round.tee_time} tee time` : 'Forecast for the morning'}{w.savedAt ? ` · saved ${new Date(w.savedAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}, offline` : ''}</span>
       </div>
     );
   }

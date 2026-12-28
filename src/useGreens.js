@@ -4,6 +4,7 @@ import { candidates, greenHole, greenIndex, greenUnder, hazardsOf, strayGreen } 
 
 const loaded = {};
 export function loadCourse(roundNo) {
+  if (typeof roundNo !== 'number') return Promise.resolve(null);
   if (!loaded[roundNo]) {
     loaded[roundNo] = fetch(`/greens/r${roundNo}.json`)
       .then((r) => (r.ok ? r.json() : null))
@@ -20,6 +21,7 @@ export function courseFileNo(round) {
   if (n.includes('south creek') || n.includes('southcreek')) return 2;
   if (n.includes('king')) return 3;
   if (n.includes('arrowhead')) return 4;
+  if (n.includes('prestwick')) return 'none'; // no mapped greens yet
   return round?.round_no;
 }
 

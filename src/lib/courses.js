@@ -1,4 +1,4 @@
-// Real scorecards for the trip's four rounds (from GolfPass, October 2026).
+// Real scorecards for the trip's five rounds (from GolfPass, October 2026).
 // World Tour and Arrowhead have more than one set of nines, so double-check
 // those against the scorecard at the course. Everything here can be edited in
 // the app on the Trip tab.
@@ -74,6 +74,24 @@ export const COURSES = [
     ],
     tee_name: 'Middle',
     note: 'Has 27 holes (Cypress, Lakes, Waterway). Check which nines you are playing.',
+  },
+  {
+    name: 'Prestwick Country Club',
+    day_label: 'Sun, Apr 4',
+    play_date: '2027-04-04',
+    tee_time: 'TBD',
+    holes: holes(
+      [4, 4, 4, 4, 3, 5, 4, 3, 5, 4, 4, 5, 3, 4, 4, 3, 5, 4],
+      [9, 1, 5, 7, 11, 15, 13, 17, 3, 10, 14, 12, 18, 4, 8, 16, 2, 6],
+    ),
+    tees: [
+      { name: 'Black', yards: 7086, rating: 74.7, slope: 138 },
+      { name: 'Blue', yards: 6744, rating: 73.0, slope: 134 },
+      { name: 'White', yards: 6347, rating: 71.1, slope: 126 },
+      { name: 'Green', yards: 5863, rating: 69.0, slope: 116 },
+    ],
+    tee_name: 'White',
+    note: '',
   },
 ];
 

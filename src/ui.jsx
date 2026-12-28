@@ -72,7 +72,7 @@ export function RoundWeather({ round }) {
     return (
       <div className="wx">
         <b>{w.temp}°</b> {w.text} · {w.rain}% rain · wind {w.wind} mph{w.gust > w.wind + 4 ? `, gusts ${w.gust}` : ''}
-        <span className="wx-sub">Forecast for your {round.tee_time} tee time</span>
+        <span className="wx-sub">{/\d/.test(round.tee_time || '') ? `Forecast for your ${round.tee_time} tee time` : 'Forecast for the morning'}</span>
       </div>
     );
   }

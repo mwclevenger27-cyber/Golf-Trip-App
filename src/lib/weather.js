@@ -30,7 +30,8 @@ export function describeCode(code) {
 // 'typical' (too far out or no connection) or 'forecast' for the round's tee time and the next four hours.
 export async function fetchRoundWeather(round) {
   const out = daysUntil(round.play_date);
-  if (out > MAX_DAYS_OUT || out < -1) return { kind: 'typical', out };
+  if (out < -1) return { kind: 'none', out };
+  if (out > MAX_DAYS_OUT) return { kind: 'typical', out };
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${MYRTLE_BEACH.lat}&longitude=${MYRTLE_BEACH.lng}`
     + '&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m'
     + `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FNew_York&start_date=${round.play_date}&end_date=${round.play_date}`;

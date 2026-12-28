@@ -24,27 +24,10 @@ export const COURSES = [
     note: 'Has several sets of nines. Check which ones you are playing.',
   },
   {
-    name: 'Myrtle Beach National South Creek',
+    name: "Myrtle Beach National King's North",
     day_label: 'Fri, Apr 2 AM',
     play_date: '2027-04-02',
     tee_time: '8:20 AM',
-    holes: holes(
-      [4, 5, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 4, 4, 5, 3, 4],
-      [4, 2, 14, 18, 10, 8, 12, 16, 6, 1, 11, 9, 15, 13, 5, 3, 17, 7],
-    ),
-    tees: [
-      { name: 'Blue', yards: 6416, rating: 70.5, slope: 123 },
-      { name: 'White', yards: 6089, rating: 69.1, slope: 118 },
-      { name: 'Gold', yards: 5710, rating: 67.3, slope: 112 },
-    ],
-    tee_name: 'Blue',
-    note: '',
-  },
-  {
-    name: "Myrtle Beach National King's North",
-    day_label: 'Fri, Apr 2 PM',
-    play_date: '2027-04-02',
-    tee_time: '2:07 PM',
     holes: holes(
       [5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 3, 4, 4, 5, 4, 3, 4],
       [10, 8, 12, 16, 14, 2, 6, 18, 4, 13, 11, 17, 3, 9, 1, 7, 15, 5],
@@ -56,6 +39,23 @@ export const COURSES = [
       { name: 'Blue', yards: 5662, rating: 67.5, slope: 118 },
     ],
     tee_name: 'Gold',
+    note: '',
+  },
+  {
+    name: 'Myrtle Beach National South Creek',
+    day_label: 'Fri, Apr 2 PM',
+    play_date: '2027-04-02',
+    tee_time: '2:07 PM',
+    holes: holes(
+      [4, 5, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 4, 4, 5, 3, 4],
+      [4, 2, 14, 18, 10, 8, 12, 16, 6, 1, 11, 9, 15, 13, 5, 3, 17, 7],
+    ),
+    tees: [
+      { name: 'Blue', yards: 6416, rating: 70.5, slope: 123 },
+      { name: 'White', yards: 6089, rating: 69.1, slope: 118 },
+      { name: 'Gold', yards: 5710, rating: 67.3, slope: 112 },
+    ],
+    tee_name: 'Blue',
     note: '',
   },
   {

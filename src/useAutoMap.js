@@ -9,7 +9,7 @@ export function mapCourse(round, found) {
 // Loads the course's real greens (built from OpenStreetMap) and saves any
 // holes that public maps already number, the first time anyone opens it.
 export function useAutoMap(round, api) {
-  const course = useCourseGreens(round.round_no);
+  const course = useCourseGreens(round);
   useSeedKnown(round, course, api);
   return course;
 }

@@ -16,7 +16,7 @@ export default function MapSheet({ round, hole, setHole, gps: sharedGps, api, on
   const ownGps = useGps(!sharedGps);
   const gps = sharedGps || ownGps;
   const [mode, setMode] = useState(startMode === 'setup' ? 'map' : startMode); // map | spot | green
-  const course = useCourseGreens(round.round_no);
+  const course = useCourseGreens(round);
   // The course area, stretched to hold any pins already saved so nothing is ever cut off.
   const bounds = useMemo(() => {
     const b = course?.bounds;

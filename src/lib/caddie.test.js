@@ -116,3 +116,35 @@ describe('conversation follow-ups', () => {
     expect(talkText({ title: 'T', lines: ['a.', 'b.', 'c.', 'd.'] })).toContain('on your screen');
   });
 });
+
+describe('tough spots', () => {
+  const ask = (q, index = 15) => answer(q, ctxFor(index));
+  it('gives specific advice for each awkward lie', () => {
+    const cases = [
+      ["the ball is above my feet", 'Ball above your feet'],
+      ["ball is below my feet", 'Ball below your feet'],
+      ["I have a downhill lie", 'Downhill lie'],
+      ["it's an uphill lie", 'Uphill lie'],
+      ["I'm in the pine straw", 'Pine straw'],
+      ["I'm in thick rough", 'Thick rough'],
+      ["I'm stuck behind a tree", 'Trouble shot'],
+      ["how do I punch out", 'Trouble shot'],
+      ["how do I hit a fade", 'Hitting a fade'],
+      ["how do I hit a draw", 'Hitting a draw'],
+      ["my ball is in a divot", 'Tight or bad lie'],
+    ];
+    for (const [q, title] of cases) {
+      const a = ask(q);
+      expect(a.title, q).toBe(title);
+      expect(a.lines.length).toBeGreaterThan(2);
+    }
+  });
+  it('still treats a slice complaint as a fault and putts as putts', () => {
+    expect(ask('I keep slicing it').title).toBe('Fixing the slice');
+    expect(ask('how do I read this downhill putt').title).toBe('Putting');
+    expect(ask('ball went in the water').title).toBe('Rules help');
+  });
+  it('plays it safer for a high handicap', () => {
+    expect(ask('thick rough', 28).lines.join(' ')).toMatch(/wedge it back/);
+  });
+});

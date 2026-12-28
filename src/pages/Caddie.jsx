@@ -37,6 +37,8 @@ function CaddieFor({ trip, api, me }) {
   const [gpsOn, setGpsOn] = useState(gpsWanted);
   const [map, setMap] = useState(null); // null | 'map'
   const [reader, setReader] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => setMoreOpen(false), [hole, roundId]);
   const gps = useGps(gpsOn || !!map);
   useWakeLock(true);
   const course = useAutoMap(round, api);
@@ -72,38 +74,39 @@ function CaddieFor({ trip, api, me }) {
         ))}
       </div>
 
-      <div className="hole-hero">
+      <div className="hole-hero caddie-hero">
         <div className="hole-head">
           <button className="arrow" aria-label="Previous hole" onClick={() => setHole(Math.max(0, hole - 1))} disabled={hole === 0}>‹</button>
           <div className="hole-title">
+            <div className="ch-eyebrow">R{round.round_no} · {round.name.replace('Myrtle Beach National ', '')}</div>
             <div className="num">Hole {hole + 1}</div>
-            <div className="meta">Par {h.par} · Handicap {h.si}</div>
+            <div className="meta">Par {h.par} · Handicap {h.si}{ctx.hole.lenOk ? ` · ${ctx.hole.len} yds` : ''}</div>
           </div>
           <button className="arrow" aria-label="Next hole" onClick={() => setHole(Math.min(17, hole + 1))} disabled={hole === 17}>›</button>
         </div>
-        <button className="yard-bar" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap('map') : null)}>
-          {shot ? (
-            <>
-              <span><small>F</small>{shot.front}</span>
-              <span className="big"><small>to the middle</small>{shot.middle}{shot.plays && <em>plays {shot.plays}</em>}</span>
-              <span><small>B</small>{shot.back}</span>
-            </>
-          ) : !gpsOn ? (
-            <span className="hint">📍 Tap to turn on GPS yardages</span>
-          ) : !h.green && course ? (
-            <span className="hint">{gps.pos ? 'Head to the tee and the caddie will find your green' : 'Finding you…'}</span>
-          ) : !h.green ? (
-            <span className="hint">🗺️ Set up the hole map for GPS yardages ›</span>
-          ) : !gpsOn ? (
-            <span className="hint">📍 Tap to turn on GPS yardages</span>
-          ) : gps.error ? (
-            <span className="hint">{gps.error}</span>
-          ) : gps.pos ? (
-            <span className="hint">You're not on this hole yet</span>
-          ) : (
-            <span className="hint">Finding you…</span>
-          )}
-        </button>
+        {shot ? (
+          <button className="yard-cards" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap('map') : null)}>
+            <span><b>{shot.front}</b><small>Front</small></span>
+            <span className="mid"><b>{shot.middle}</b><small>Middle</small>{shot.plays && <em>plays {shot.plays}</em>}</span>
+            <span><b>{shot.back}</b><small>Back</small></span>
+          </button>
+        ) : (
+          <button className="yard-bar" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap('map') : null)}>
+            {!gpsOn ? (
+              <span className="hint">📍 Tap to turn on GPS yardages</span>
+            ) : !h.green && course ? (
+              <span className="hint">{gps.pos ? 'Head to the tee and the caddie will find your green' : 'Finding you…'}</span>
+            ) : !h.green ? (
+              <span className="hint">🗺️ Set up the hole map for GPS yardages ›</span>
+            ) : gps.error ? (
+              <span className="hint">{gps.error}</span>
+            ) : gps.pos ? (
+              <span className="hint">You're not on this hole yet</span>
+            ) : (
+              <span className="hint">Finding you…</span>
+            )}
+          </button>
+        )}
         {shot && (shot.hazards.length > 0 || shot.wind || shot.elevFt) && (
           <div className="hazards">
             {shot.wind && <span className="hz wind">🌬️ {shot.wind.label}</span>}
@@ -132,13 +135,15 @@ function CaddieFor({ trip, api, me }) {
 
       <div className="card caddie-call">
         <div className="between">
-          <div className="lbl">Hole overview</div>
+          <div className="lbl">The play · {plan.title}</div>
           <button className="say-btn" aria-label="Read it out loud" onClick={() => { unlockAudio(); speak(spoken(plan)); }}>🔊</button>
         </div>
-        <h3 className="caddie-title">{plan.title}</h3>
-        <div className="overview-body">
-          <ul className="caddie-lines">{plan.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        <div className="play-text">
+          {(moreOpen ? plan.lines : plan.lines.slice(0, 2)).map((l, i) => <p key={i}>{l}</p>)}
         </div>
+        {plan.lines.length > 2 && (
+          <button className="more-link" onClick={() => setMoreOpen(!moreOpen)}>{moreOpen ? 'Show less' : 'More'}</button>
+        )}
       </div>
 
       <AskCaddie ctx={ctx} me={me} />
@@ -211,25 +216,7 @@ export function AskCaddie({ ctx, me }) {
   const talk = useTalk(handleHeard);
 
   return (
-    <div className="card caddie-ask">
-      <div className="between">
-        <div className="lbl">Ask your caddie</div>
-        {chat.length > 0 && <button className="clear" onClick={() => setChat([])}>clear</button>}
-      </div>
-      {chat.length > 0 && (
-        <div className="caddie-chat">
-          {chat.map((m, i) => (
-            <div key={i}>
-              <div className="bubble me">{m.q}</div>
-              <div className="bubble cad">
-                <div className="between"><b>{m.a.title}</b><button className="say-btn sm" aria-label="Read it out loud" onClick={() => { unlockAudio(); speak(spoken(m.a)); }}>🔊</button></div>
-                <ul>{m.a.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
-              </div>
-            </div>
-          ))}
-          <div ref={endRef} />
-        </div>
-      )}
+    <div className="caddie-ask">
       {talk.on ? (
         <div className="talk-live">
           <div className={`talk-status ${talk.phase}`}>
@@ -245,17 +232,39 @@ export function AskCaddie({ ctx, me }) {
           <div className="chips caddie-suggest">
             {SUGGESTIONS.map((s) => <button key={s} className="chip" onClick={() => ask(s)}>{s}</button>)}
           </div>
-          <form className="ask-row" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input
-              className="inp"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Or type: what club from 150?"
-              enterKeyHint="send"
-            />
-            <button type="submit" className="btn btn-primary" disabled={!text.trim()}>Ask</button>
-          </form>
         </>
+      )}
+      {chat.length > 0 && (
+        <div className="card caddie-chat-card">
+          <div className="between">
+            <div className="lbl">Your conversation</div>
+            <button className="clear" onClick={() => setChat([])}>clear</button>
+          </div>
+          <div className="caddie-chat">
+            {chat.map((m, i) => (
+              <div key={i}>
+                <div className="bubble me">{m.q}</div>
+                <div className="bubble cad">
+                  <div className="between"><b>{m.a.title}</b><button className="say-btn sm" aria-label="Read it out loud" onClick={() => { unlockAudio(); speak(spoken(m.a)); }}>🔊</button></div>
+                  <ul>{m.a.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
+                </div>
+              </div>
+            ))}
+            <div ref={endRef} />
+          </div>
+        </div>
+      )}
+      {!talk.on && (
+        <form className="ask-row" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
+          <input
+            className="inp"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Or type: what club from 150?"
+            enterKeyHint="send"
+          />
+          <button type="submit" className="btn btn-primary" disabled={!text.trim()}>Ask</button>
+        </form>
       )}
       {talk.error && <div className="caddie-note dark">{talk.error}</div>}
       {talk.supported && !talk.error && !talk.on && !chat.length && (

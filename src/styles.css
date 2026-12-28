@@ -319,3 +319,6 @@ textarea.inp { resize: vertical; min-height: 60px; }
 .gr-empty { padding: 40px 20px; text-align: center; }
 .auto-green { text-align: center; font-size: 12px; color: var(--cream); opacity: .85; margin: -4px 0 8px; }
 .auto-green button { background: none; border: 0; color: var(--gold-lt); font: inherit; font-weight: 600; text-decoration: underline; padding: 0; cursor: pointer; }
+
+.wx { font-size: 13px; color: var(--ink, inherit); margin: 8px 0 2px; }
+.wx-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }

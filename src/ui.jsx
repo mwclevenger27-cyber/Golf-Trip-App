@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { fetchRoundWeather, TYPICAL } from './lib/weather.js';
 import { toParLabel, played, cardFor } from './lib/golf.js';
 
 export function initials(name = '') {
@@ -47,6 +49,39 @@ export function defaultRoundId(trip) {
 
 export function formatIndex(n) {
   return n < 0 ? `+${Math.abs(n).toFixed(1)}` : Number(n).toFixed(1);
+}
+
+// Compact weather line for one round: a real forecast inside ~2 weeks, typical weather before that.
+export function RoundWeather({ round }) {
+  const [w, setW] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const key = `golf-trip-wx-${round.id}-${round.tee_time}`;
+    try {
+      const c = JSON.parse(sessionStorage.getItem(key));
+      if (c && Date.now() - c.at < 30 * 60000) { setW(c.w); return undefined; }
+    } catch { /* ignore */ }
+    fetchRoundWeather(round)
+      .then((r) => { if (live) { setW(r); try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), w: r })); } catch { /* ignore */ } } })
+      .catch(() => live && setW({ kind: 'typical' }));
+    return () => { live = false; };
+  }, [round.id, round.play_date, round.tee_time]);
+  if (!w) return null;
+  if (w.kind === 'forecast') {
+    return (
+      <div className="wx">
+        <b>{w.temp}°</b> {w.text} · {w.rain}% rain · wind {w.wind} mph{w.gust > w.wind + 4 ? `, gusts ${w.gust}` : ''}
+        <span className="wx-sub">Forecast for your {round.tee_time} tee time</span>
+      </div>
+    );
+  }
+  const T = TYPICAL;
+  return (
+    <div className="wx">
+      <b>Typical:</b> {T.high}°/{T.low}° · {T.rain}% chance of rain · wind about {T.wind} mph
+      <span className="wx-sub">Not a forecast. The real one shows up about two weeks before.</span>
+    </div>
+  );
 }
 
 // Course art for each round.

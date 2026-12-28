@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { candidates, greenIndex, greenUnder, greenHole } from './greenPick.js';
 
-const kn = JSON.parse(readFileSync(new URL('../../public/greens/r3.json', import.meta.url)));
+const kn = JSON.parse(readFileSync(new URL('../../public/greens/r2.json', import.meta.url)));
 const pars = [5, 4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 3, 4, 4, 5, 4, 3, 4];
 const blank = () => pars.map((par) => ({ par }));
 const P = (lat, lng) => ({ lat, lng });
@@ -69,7 +69,7 @@ describe('course lock', () => {
     expect(strayGreen(kn, P(33.77, -78.99))).toBe(false);
   });
   it('South Creek has an area even though its greens are not mapped', async () => {
-    const sc = JSON.parse(readFileSync(new URL('../../public/greens/r2.json', import.meta.url)));
+    const sc = JSON.parse(readFileSync(new URL('../../public/greens/r3.json', import.meta.url)));
     const { inBounds } = await import('./greenPick.js');
     expect(sc.greens).toEqual([]);
     expect(inBounds(sc, P(33.7839, -78.9654))).toBe(true);
@@ -84,7 +84,7 @@ describe('baked layouts', () => {
     expect(Object.values(kn.known).filter((k) => k.q).length).toBe(10);
   });
   it('every course with public data has fairways baked in', () => {
-    for (const n of [1, 3, 4]) {
+    for (const n of [1, 2, 4]) {
       const c = JSON.parse(readFileSync(new URL(`../../public/greens/r${n}.json`, import.meta.url)));
       expect(c.fw.length).toBeGreaterThan(5);
     }

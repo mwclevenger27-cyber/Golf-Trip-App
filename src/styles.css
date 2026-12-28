@@ -332,11 +332,30 @@ textarea.inp { resize: vertical; min-height: 60px; }
 .gr-hole-nav .arrow { width: 40px; height: 40px; font-size: 22px; }
 
 /* Caddie: cleaner hole screen */
-.caddie-hero { padding: 18px 14px 12px; }
-.caddie-hero .hole-title .ch-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-lt); margin-bottom: 6px; }
-.caddie-hero .hole-title .num { font-size: 44px; }
-.caddie-hero .hole-title .meta { text-transform: uppercase; letter-spacing: 0.08em; font-size: 11.5px; }
-.yard-cards { width: 100%; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; background: none; border: none; padding: 0; margin: 4px 0 12px; font-family: inherit; }
+.ch-top { margin: -16px -16px 0; padding: 14px 16px 62px; background: linear-gradient(180deg, #0a2a1f 0%, #06170f 100%); color: var(--cream); }
+.ch-rounds { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 18px; }
+.ch-rounds button { flex: none; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(232, 217, 174, 0.2); color: var(--cream); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; }
+.ch-rounds button.on { background: var(--gold); border-color: var(--gold); color: #1d1608; }
+.ch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ch-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-lt); }
+.ch-num { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 54px; font-weight: 600; line-height: 1.05; margin: 4px 0 6px; }
+.ch-meta { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-lt); white-space: nowrap; }
+.ch-arrows { display: flex; gap: 8px; margin-top: 6px; }
+.ch-arrows button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(232, 217, 174, 0.35); background: rgba(255, 255, 255, 0.08); color: var(--cream); font-size: 22px; }
+.ch-arrows button:disabled { opacity: 0.3; }
+.ch-cards { margin-top: -44px; position: relative; }
+.yard-hint { width: 100%; background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 18px 14px; font-size: 14.5px; font-weight: 600; color: var(--green-dk); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
+.ch-under { padding-top: 12px; }
+.ch-under .hz { color: var(--ink); background: var(--white); border-color: var(--line); }
+.ch-under .hz.water { border-color: rgba(47, 140, 255, 0.5); }
+.ch-under .hazards { margin: 0 0 10px; }
+.ch-under .auto-green { color: var(--muted); }
+.ch-under .auto-green button { color: var(--green); }
+.ch-tools { display: flex; gap: 8px; margin-bottom: 10px; }
+.ch-tools button { flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid var(--line); background: var(--white); color: var(--green); font-size: 13.5px; font-weight: 600; }
+.ch-tools button.gold { border-color: var(--gold); color: #7a5d12; }
+.ch-under .hole-strip { margin-bottom: 14px; }
+.yard-cards { width: 100%; box-shadow: none; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px; background: none; border: none; padding: 0; margin: 4px 0 12px; font-family: inherit; }
 .yard-cards span { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--cream); color: var(--green-dk); border-radius: 14px; padding: 12px 4px 10px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); }
 .yard-cards b { font-family: 'Playfair Display', Georgia, serif; font-size: 34px; font-weight: 600; line-height: 1; }
 .yard-cards small { font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-top: 5px; }

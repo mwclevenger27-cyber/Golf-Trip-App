@@ -66,24 +66,27 @@ function CaddieFor({ trip, api, me }) {
 
   return (
     <>
-      <div className="chips">
-        {trip.rounds.map((r) => (
-          <button key={r.id} className={`chip ${r.id === round.id ? 'on' : ''}`} onClick={() => { setRoundId(r.id); setHole(0); }}>
-            R{r.round_no} · {r.day_label}
-          </button>
-        ))}
-      </div>
-
-      <div className="hole-hero caddie-hero">
-        <div className="hole-head">
-          <button className="arrow" aria-label="Previous hole" onClick={() => setHole(Math.max(0, hole - 1))} disabled={hole === 0}>‹</button>
-          <div className="hole-title">
-            <div className="ch-eyebrow">R{round.round_no} · {round.name.replace('Myrtle Beach National ', '')}</div>
-            <div className="num">Hole {hole + 1}</div>
-            <div className="meta">Par {h.par} · Handicap {h.si}{ctx.hole.lenOk ? ` · ${ctx.hole.len} yds` : ''}</div>
-          </div>
-          <button className="arrow" aria-label="Next hole" onClick={() => setHole(Math.min(17, hole + 1))} disabled={hole === 17}>›</button>
+      <div className="ch-top">
+        <div className="ch-rounds">
+          {trip.rounds.map((r) => (
+            <button key={r.id} className={r.id === round.id ? 'on' : ''} onClick={() => { setRoundId(r.id); setHole(0); }}>
+              R{r.round_no} · {r.day_label}
+            </button>
+          ))}
         </div>
+        <div className="ch-head">
+          <div className="ch-title">
+            <div className="ch-eyebrow">R{round.round_no} · {round.name.replace('Myrtle Beach National ', '')}</div>
+            <div className="ch-num">Hole {hole + 1}</div>
+            <div className="ch-meta">Par {h.par} · HCP {h.si}{ctx.hole.lenOk ? ` · ${ctx.hole.len} yds` : ''}</div>
+          </div>
+          <div className="ch-arrows">
+            <button aria-label="Previous hole" onClick={() => setHole(Math.max(0, hole - 1))} disabled={hole === 0}>‹</button>
+            <button aria-label="Next hole" onClick={() => setHole(Math.min(17, hole + 1))} disabled={hole === 17}>›</button>
+          </div>
+        </div>
+      </div>
+      <div className="ch-cards">
         {shot ? (
           <button className="yard-cards" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap('map') : null)}>
             <span><b>{shot.front}</b><small>Front</small></span>
@@ -91,22 +94,16 @@ function CaddieFor({ trip, api, me }) {
             <span><b>{shot.back}</b><small>Back</small></span>
           </button>
         ) : (
-          <button className="yard-bar" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap('map') : null)}>
-            {!gpsOn ? (
-              <span className="hint">📍 Tap to turn on GPS yardages</span>
-            ) : !h.green && course ? (
-              <span className="hint">{gps.pos ? 'Head to the tee and the caddie will find your green' : 'Finding you…'}</span>
-            ) : !h.green ? (
-              <span className="hint">🗺️ Set up the hole map for GPS yardages ›</span>
-            ) : gps.error ? (
-              <span className="hint">{gps.error}</span>
-            ) : gps.pos ? (
-              <span className="hint">You're not on this hole yet</span>
-            ) : (
-              <span className="hint">Finding you…</span>
-            )}
+          <button className="yard-hint" onClick={() => (!gpsOn ? setGpsOn(true) : h.green || !course ? setMap('map') : null)}>
+            {!gpsOn ? '📍 Tap to turn on GPS yardages'
+              : !h.green && course ? (gps.pos ? 'Head to the tee and the caddie will find your green' : 'Finding you…')
+              : !h.green ? '🗺️ Set up the hole map for GPS yardages ›'
+              : gps.error ? gps.error
+              : gps.pos ? "You're not on this hole yet" : 'Finding you…'}
           </button>
         )}
+      </div>
+      <div className="ch-under">
         {shot && (shot.hazards.length > 0 || shot.wind || shot.elevFt) && (
           <div className="hazards">
             {shot.wind && <span className="hz wind">🌬️ {shot.wind.label}</span>}
@@ -122,7 +119,7 @@ function CaddieFor({ trip, api, me }) {
             Green found from where you are{picked.others > 0 && <> · <button onClick={picked.next}>Not this one?</button></>}
           </div>
         )}
-        <div className="caddie-tools">
+        <div className="ch-tools">
           <button onClick={() => setMap('map')}>Hole map</button>
           <button className="gold" onClick={() => (h.green ? setReader(true) : course && !gpsOn ? setGpsOn(true) : setMap('map'))}>Green read</button>
         </div>
@@ -132,6 +129,8 @@ function CaddieFor({ trip, api, me }) {
           ))}
         </div>
       </div>
+
+      <AskCaddie ctx={ctx} me={me} />
 
       <div className="card caddie-call">
         <div className="between">
@@ -145,8 +144,6 @@ function CaddieFor({ trip, api, me }) {
           <button className="more-link" onClick={() => setMoreOpen(!moreOpen)}>{moreOpen ? 'Show less' : 'More'}</button>
         )}
       </div>
-
-      <AskCaddie ctx={ctx} me={me} />
 
       <div className="row" style={{ justifyContent: 'center', marginTop: 6 }}>
         <button className="btn btn-sm" onClick={custom.open}>My club distances</button>

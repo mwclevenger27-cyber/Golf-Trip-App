@@ -66,7 +66,25 @@ describe('course lock', () => {
     expect(inBounds(kn, P(33.8021, -78.9668))).toBe(true);
     expect(inBounds(kn, P(40.3, -76.4))).toBe(false);
     expect(strayGreen(kn, P(40.3, -76.4))).toBe(true);
-    expect(strayGreen(kn, P(33.77, -78.99))).toBe(false);
+    expect(strayGreen(kn, P(33.77, -78.99))).toBe(true);
+    expect(strayGreen(kn, P(33.7867, -78.9660))).toBe(false); // just outside the box, still on the property
+  });
+  it("a green well outside the course's map area is stray, a hand-saved one on the property is not", async () => {
+    const sc = JSON.parse(readFileSync(new URL('../../public/greens/r2.json', import.meta.url)));
+    const { strayGreen } = await import('./greenPick.js');
+    expect(strayGreen(sc, { lat: 33.7962668, lng: -78.9642128 })).toBe(true);
+    expect(strayGreen(sc, P(33.7839, -78.9654))).toBe(false);
+  });
+  it("a saved green that is another course's green is spotted, wherever the course boxes overlap", async () => {
+    const { registerCourse, foreignGreen, courseFileNo } = await import('../useGreens.js');
+    const sc = JSON.parse(readFileSync(new URL('../../public/greens/r2.json', import.meta.url)));
+    registerCourse(2, sc);
+    registerCourse(3, kn);
+    const southCreek = courseFileNo({ name: 'Myrtle Beach National South Creek', round_no: 3 });
+    expect(southCreek).toBe(2);
+    for (const k of Object.values(kn.known)) expect(foreignGreen(2, { lat: k.pin[0], lng: k.pin[1] })).toBe(true);
+    for (const k of Object.values(kn.known)) expect(foreignGreen(3, { lat: k.pin[0], lng: k.pin[1] })).toBe(false);
+    expect(foreignGreen(2, { lat: 33.7839, lng: -78.9654 })).toBe(false);
   });
   it('South Creek has an area even though its greens are not mapped', async () => {
     const sc = JSON.parse(readFileSync(new URL('../../public/greens/r2.json', import.meta.url)));

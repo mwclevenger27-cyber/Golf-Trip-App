@@ -36,6 +36,8 @@ function buildField(hole) {
     return { x: de * right.e + dn * right.n, y: de * dir.e + dn * dir.n };
   };
   const shape = hole.green_shape?.length > 2 ? hole.green_shape.map((p) => toLocal(toUtm(p))) : null;
+  // Outlines come from public maps. One about three times a normal green (500 m²) is probably drawn too big.
+  const areaM2 = shape ? Math.abs(shape.reduce((a, p, i) => { const q = shape[(i + 1) % shape.length]; return a + p.x * q.y - q.x * p.y; }, 0)) / 2 : 0;
   const inGreen = (x, y) => (shape ? insidePoly(x, y, shape) : Math.hypot(x, y) < 13);
   const nearGreen = (x, y) => inGreen(x, y) || inGreen(x + 2, y) || inGreen(x - 2, y) || inGreen(x, y + 2) || inGreen(x, y - 2);
 
@@ -74,7 +76,7 @@ function buildField(hole) {
   // some spots (it treats them like water). Say there is no slope data there.
   if (zMax - zMin < 0.02) return { noSlope: true };
   return {
-    half: HALF, n: N, z, gx, gy, mask, g, toUtmLocal, toLocal, inGreen,
+    half: HALF, n: N, z, gx, gy, mask, g, unsure: areaM2 > 1000, toUtmLocal, toLocal, inGreen,
     box: { x0: x0 - 3, x1: x1 + 3, y0: y0 - 3, y1: y1 + 3 },
     zMin, zMax, low, high,
     tilt: { x: sx / cnt, y: sy / cnt }, // average uphill
@@ -203,6 +205,7 @@ export default function GreenReader({ hole, holeNo, gpsPos, onClose, onHole }) {
           {VIEWS.map((v) => <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => pickView(v)}>{v.label}</button>)}
           {ball && <button className={view === 'ball' ? 'on' : ''} onClick={behindBall}>Behind ball</button>}
         </div>
+        {field.unsure && <p className="gr-unsure">Outline not confirmed: about three times a normal green, so it may include more than the putting surface.</p>}
         <div className="gr-stage">
           <canvas ref={canvasRef} className="gr-canvas" />
           <div className="gr-hint">

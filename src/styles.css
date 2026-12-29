@@ -409,3 +409,5 @@ body.night .tab-btn.active { color: var(--gold-lt); }
 .night-board .seg { border-color: rgba(232, 217, 174, 0.25); }
 .night-board .seg button { background: transparent; color: #8d9a90; }
 .night-board .seg button.on { background: rgba(232, 217, 174, 0.18); color: var(--gold-lt); }
+
+.gr-unsure { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: rgba(232, 217, 174, 0.12); color: var(--gold-lt); font-size: 13px; line-height: 1.35; text-align: center; }

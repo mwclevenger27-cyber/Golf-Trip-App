@@ -9,8 +9,7 @@ import { heightAt, slopeAt, puttReadUtm, describePutt } from './lib/terrain.js';
 // can see them. Tap where your ball is and it shows the line and the pace.
 
 const RES = 0.25; // metres per cell
-const HALF = 20; // metres either side of the green centre
-const N = (HALF * 2) / RES;
+const MIN_HALF = 20; // metres either side of the green centre (more for a very big green)
 const M_TO_FT = 3.28084;
 
 // ---------- The green, in "as you walk up from the fairway" coordinates ----------
@@ -18,6 +17,12 @@ const M_TO_FT = 3.28084;
 function buildField(hole) {
   const g = hole.elev.g;
   const gc = toUtm(hole.green);
+  // The window grows for a big green so its edges are never cut off. It must
+  // never be wider than the lidar grid that was downloaded for it.
+  const reach = hole.green_shape?.length > 2 ? Math.max(...hole.green_shape.map((p) => { const u = toUtm(p); return Math.hypot(u.e - gc.e, u.n - gc.n); })) : 0;
+  const gridHalf = Math.floor((g.w * g.s) / 2);
+  const HALF = Math.max(MIN_HALF, Math.min(gridHalf, Math.ceil(reach + 3)));
+  const N = (HALF * 2) / RES;
   let dir = { e: 0, n: 1 };
   if (hole.tee) {
     const t = toUtm(hole.tee);
@@ -65,8 +70,11 @@ function buildField(hole) {
     }
   }
   if (!cnt) return null;
+  // A perfectly level surface is not a flat green: the county survey flattens
+  // some spots (it treats them like water). Say there is no slope data there.
+  if (zMax - zMin < 0.02) return { noSlope: true };
   return {
-    z, gx, gy, mask, g, toUtmLocal, toLocal, inGreen,
+    half: HALF, n: N, z, gx, gy, mask, g, toUtmLocal, toLocal, inGreen,
     box: { x0: x0 - 3, x1: x1 + 3, y0: y0 - 3, y1: y1 + 3 },
     zMin, zMax, low, high,
     tilt: { x: sx / cnt, y: sy / cnt }, // average uphill
@@ -83,8 +91,8 @@ function insidePoly(x, y, poly) {
 }
 
 const cellAt = (f, x, y) => {
-  const i = Math.floor((x + HALF) / RES), j = Math.floor((HALF - y) / RES);
-  return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i;
+  const i = Math.floor((x + f.half) / RES), j = Math.floor((f.half - y) / RES);
+  return i < 0 || j < 0 || i >= f.n || j >= f.n ? -1 : j * f.n + i;
 };
 
 // Slope colours: flat green → yellow → orange → red.
@@ -131,7 +139,8 @@ const VIEWS = [
 const SPEEDS = [{ label: 'Slow', stimp: 8.5 }, { label: 'Medium', stimp: 10 }, { label: 'Fast', stimp: 11.5 }];
 
 export default function GreenReader({ hole, holeNo, gpsPos, onClose, onHole }) {
-  const field = useMemo(() => buildField(hole), [hole.elev, hole.green_shape]); // eslint-disable-line react-hooks/exhaustive-deps
+  const built = useMemo(() => buildField(hole), [hole.elev, hole.green_shape]); // eslint-disable-line react-hooks/exhaustive-deps
+  const field = built?.noSlope ? null : built;
   const [view, setView] = useState('above');
   const [yaw, setYaw] = useState(0);
   const [pitch, setPitch] = useState(32);
@@ -152,7 +161,7 @@ export default function GreenReader({ hole, holeNo, gpsPos, onClose, onHole }) {
   const gpsLocal = useMemo(() => {
     if (!field || !gpsPos) return null;
     const p = field.toLocal(toUtm(gpsPos));
-    return Math.abs(p.x) < HALF && Math.abs(p.y) < HALF && field.mask[cellAt(field, p.x, p.y)] ? p : null;
+    return Math.abs(p.x) < field.half && Math.abs(p.y) < field.half && field.mask[cellAt(field, p.x, p.y)] ? p : null;
   }, [field, gpsPos]);
 
   const pickView = (v) => {
@@ -176,7 +185,11 @@ export default function GreenReader({ hole, holeNo, gpsPos, onClose, onHole }) {
     return (
       <div className="gr-screen">
         <Header holeNo={holeNo} onClose={onClose} onHole={onHole} />
-        <div className="gr-empty">The slope survey doesn't cover this green. Check that the green pin is on the green.</div>
+        <div className="gr-empty">
+          {built?.noSlope
+            ? "There's no slope data for this green. The county survey comes back perfectly level here, which most likely means the survey flattened it, not that the green is flat. Use your own read."
+            : "The slope survey doesn't cover this green. Check that the green pin is on the green."}
+        </div>
       </div>
     );
   }
@@ -283,6 +296,7 @@ function useCanvas(ref, field, opts) {
   // The coloured green, drawn once at survey resolution.
   useEffect(() => {
     if (!field) return;
+    const { half: HALF, n: N } = field; // eslint-disable-line no-unused-vars
     const c = document.createElement('canvas');
     c.width = N; c.height = N;
     const ctx = c.getContext('2d');
@@ -310,6 +324,7 @@ function useCanvas(ref, field, opts) {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || !field) return undefined;
+    const { half: HALF, n: N } = field;
     const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
     let W = 0;

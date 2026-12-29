@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { holeTerrain } from './lib/elevation.js';
 import { fetchWind } from './lib/wind.js';
 
-const VERSION = 'terrain-v1';
+const VERSION = 'terrain-v2'; // v2: bigger window for big greens
 const keyFor = (round, i, h) => `${VERSION}:${round.id}:${i}:${h.green.lat.toFixed(5)},${h.green.lng.toFixed(5)}:${h.tee ? h.tee.lat.toFixed(4) : '-'}`;
 
 function cached(key) {

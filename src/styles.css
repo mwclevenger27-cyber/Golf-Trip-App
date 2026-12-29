@@ -329,7 +329,8 @@ textarea.inp { resize: vertical; min-height: 60px; }
 .wx-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
 
 .gr-hole-nav { display: flex; gap: 6px; justify-content: flex-end; }
-.gr-hole-nav .arrow { width: 40px; height: 40px; font-size: 22px; }
+.gr-hole-nav .arrow { -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0 0 3px; border-radius: 50%; border: 1px solid rgba(232, 217, 174, 0.35); background: rgba(255, 255, 255, 0.1); color: var(--cream); font-size: 24px; line-height: 1; }
+.gr-hole-nav .arrow:disabled { opacity: 0.3; }
 
 /* Caddie: cleaner hole screen */
 .ch-top { margin: -16px -16px 0; padding: 14px 16px 62px; background: linear-gradient(180deg, #0a2a1f 0%, #06170f 100%); color: var(--cream); }

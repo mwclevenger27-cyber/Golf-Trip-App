@@ -11,6 +11,7 @@
 
 import { courseHandicap, strokesOnHole, played, cardFor, playerRoundLine, tripLeaderboard, toParLabel, sortRounds } from './golf.js';
 import { distanceYards } from './geo.js';
+import { lieAnswer } from './lies.js';
 
 // ---------- Who is this golfer? ----------
 
@@ -465,6 +466,9 @@ export function answer(question, ctx) {
     ]);
   }
 
+  const tough = lieAnswer(q, ctx);
+  if (tough) return tough;
+
   if (has(q, ['bunker', 'sand', 'trap', 'beach'])) {
     const fairway = has(q, ['fairway bunker', 'fairway sand', 'long bunker']) || (ctx.toGreen && ctx.toGreen > 50);
     return reply(fairway ? 'Fairway bunker' : 'Greenside bunker', fairway ? [
@@ -565,7 +569,7 @@ export function answer(question, ctx) {
   if (has(q, ['hi', 'hey', 'hello', 'help', 'what can you'])) {
     return reply(`Hey ${ctx.name}`, [
       "I'm your caddie for the trip. Ask me anything during the round, typed or out loud.",
-      'Try: "what club from 150", "driver or lay up", "how do I read this putt", "I keep hooking it", "ball went in the water", or "how am I doing".',
+      'Try: "what club from 150", "driver or lay up", "how do I read this putt", "I keep hooking it", "ball went in the water", "ball above my feet", "in pine straw", "behind a tree", or "how am I doing".',
       `I play you as a ${ctx.tier.label} golfer (index ${ctx.index.toFixed(1)}, course handicap ${ctx.ch}), and I adjust to how today is going.`,
     ]);
   }

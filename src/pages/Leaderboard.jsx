@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { roundLeaderboard, tripLeaderboard, teamTripScore, teamRoundScore, foursomes, cardFor, played, coursePar, playerRoundLine } from '../lib/golf.js';
 import { Avatar, ToPar, Sheet, teamName, defaultRoundId, formatIndex, CourseArt } from '../ui.jsx';
 
@@ -19,6 +19,10 @@ export default function Leaderboard({ trip, meId }) {
   const [scope, setScope] = useState('trip');
   const [type, setType] = useState('net');
   const [viewing, setViewing] = useState(null);
+  useEffect(() => {
+    document.body.classList.add('night');
+    return () => document.body.classList.remove('night');
+  }, []);
   const { players, rounds, scoreMap, indexes, settings } = trip;
   const format = settings.team_format || 'bestball';
 
@@ -54,6 +58,7 @@ export default function Leaderboard({ trip, meId }) {
 
   return (
     <>
+      <div className="night-board">
       <div className="chips">
         <button className={`chip ${scope === 'trip' ? 'on' : ''}`} onClick={() => setScope('trip')}>Whole trip</button>
         {rounds.map((r) => (
@@ -117,6 +122,7 @@ export default function Leaderboard({ trip, meId }) {
             </div>
           </button>
         ))}
+      </div>
       </div>
 
       {viewing && <CardSheet trip={trip} {...viewing} onPickRound={(roundId) => setViewing({ ...viewing, roundId })} onClose={() => setViewing(null)} />}

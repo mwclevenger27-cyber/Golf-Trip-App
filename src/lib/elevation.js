@@ -58,7 +58,7 @@ export async function readGrid({ e, n, s, w, h }) {
   return out;
 }
 
-const GREEN_M = 44; // detailed green grid: 44 m square, 1 m apart
+const GREEN_M = 44; // detailed green grid: 44 m square (more for a very big green), 1 m apart
 const COARSE_STEP = 6; // whole-hole grid: every 6 m
 const MARGIN = 45;
 
@@ -66,8 +66,11 @@ const MARGIN = 45;
 export async function holeTerrain(hole) {
   if (!hole?.green) return null;
   const gc = toUtm(hole.green);
-  const half = GREEN_M / 2;
-  const gSpec = { e: Math.floor(gc.e - half) + 0.5, n: Math.floor(gc.n + half) + 0.5, s: 1, w: GREEN_M, h: GREEN_M };
+  // A very big green gets a bigger window so its edges aren't cut off.
+  const reach = hole.green_shape?.length > 2 ? Math.max(...hole.green_shape.map((p) => { const u = toUtm(p); return Math.hypot(u.e - gc.e, u.n - gc.n); })) : 0;
+  const size = Math.max(GREEN_M, Math.min(80, 2 * Math.ceil(reach + 3)));
+  const half = size / 2;
+  const gSpec = { e: Math.floor(gc.e - half) + 0.5, n: Math.floor(gc.n + half) + 0.5, s: 1, w: size, h: size };
   const pts = [gc, hole.tee && toUtm(hole.tee)].filter(Boolean);
   const pad = hole.tee ? MARGIN : 220;
   const eMin = Math.min(...pts.map((p) => p.e)) - pad, eMax = Math.max(...pts.map((p) => p.e)) + pad;

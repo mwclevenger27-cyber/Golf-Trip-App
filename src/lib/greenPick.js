@@ -93,14 +93,17 @@ export function inBounds(course, p) {
   return p.lat >= b[0][0] && p.lat <= b[1][0] && p.lng >= b[0][1] && p.lng <= b[1][1];
 }
 
-// A saved green that isn't anywhere near this course (an old test pin, for
-// example) is ignored so the real greens take over.
+// A saved green that isn't on this course is ignored (and re-seeded) so the
+// course's own greens take over. Another course's greens count as stray too:
+// King's North's greens once got saved onto South Creek, which sits beside it,
+// by a phone still running an older version of the app. A hand-saved green on
+// this course is always inside its map area, so it is never touched.
+const EDGE = 0.0004; // about 45 m of slack around the course's map area
 export function strayGreen(course, green) {
   if (!course || !green) return false;
   if (course.bounds) {
-    // Only ignore pins that are nowhere near (another state), never hand-placed ones on the property.
     const b = course.bounds;
-    return distanceYards(green, { lat: (b[0][0] + b[1][0]) / 2, lng: (b[0][1] + b[1][1]) / 2 }) > 20000;
+    return !(green.lat >= b[0][0] - EDGE && green.lat <= b[1][0] + EDGE && green.lng >= b[0][1] - EDGE && green.lng <= b[1][1] + EDGE);
   }
   return !course.greens.some((g) => distanceYards(green, pt(g.c)) < 400);
 }

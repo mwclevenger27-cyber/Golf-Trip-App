@@ -3,15 +3,30 @@ import { assignHazards, distanceYards } from './lib/geo.js';
 import { candidates, greenHole, greenIndex, greenUnder, hazardsOf, strayGreen } from './lib/greenPick.js';
 
 const loaded = {};
+const registry = {}; // every course's green file, once fetched
+const ALL_COURSES = [1, 2, 3, 4, 5];
+export const registerCourse = (n, c) => { registry[n] = c; };
 export function loadCourse(roundNo) {
   if (typeof roundNo !== 'number') return Promise.resolve(null);
   if (!loaded[roundNo]) {
     loaded[roundNo] = fetch(`/greens/r${roundNo}.json`)
       .then((r) => (r.ok ? r.json() : null))
+      .then((c) => { if (c) registerCourse(roundNo, c); return c; })
       .catch(() => { delete loaded[roundNo]; return null; });
   }
   return loaded[roundNo];
 }
+
+// A saved green that is really another course's green (King's North's greens
+// once got saved onto South Creek, next door, by a phone running an older
+// version of the app). Those are ignored and re-seeded like any stray green.
+export function foreignGreen(fileNo, green) {
+  if (!green) return false;
+  const near = (c) => c?.greens?.some((g) => distanceYards(green, { lat: g.c[0], lng: g.c[1] }) < 7);
+  if (near(registry[fileNo])) return false;
+  return ALL_COURSES.some((n) => n !== fileNo && near(registry[n]));
+}
+const isStray = (round, course, green) => strayGreen(course, green) || foreignGreen(courseFileNo(round), green);
 
 // Which green file belongs to a course. Keyed by the course's name, not its
 // round number, so reordering the rounds never swaps the maps.
@@ -33,7 +48,8 @@ export function useCourseGreens(round) {
   const [state, setState] = useState({ fileNo: null, course: null });
   useEffect(() => {
     let live = true;
-    loadCourse(fileNo).then((c) => live && setState({ fileNo, course: c }));
+    // Every course's file is loaded first, so a green that belongs to another course can be spotted.
+    Promise.all(ALL_COURSES.map(loadCourse)).then(() => loadCourse(fileNo)).then((c) => live && setState({ fileNo, course: c }));
     return () => { live = false; };
   }, [fileNo]);
   return state.fileNo === fileNo ? state.course : null;
@@ -41,8 +57,8 @@ export function useCourseGreens(round) {
 
 // A saved green is left alone unless it is missing, stray, or an old guess
 // the course data has since confirmed or corrected (real saves are never touched).
-export const needsSeed = (course, h, k) =>
-  !h?.green || strayGreen(course, h.green) || (h.guess === true && (!k.q || greenIndex(course, h.green) !== k.g));
+export const needsSeed = (course, h, k, foreign = false) =>
+  !h?.green || foreign || strayGreen(course, h.green) || (h.guess === true && (!k.q || greenIndex(course, h.green) !== k.g));
 
 const addHazards = (course) => (holes) => assignHazards(holes, hazardsOf(course));
 
@@ -51,13 +67,13 @@ const addHazards = (course) => (holes) => assignHazards(holes, hazardsOf(course)
 export function useSeedKnown(round, course, api) {
   useEffect(() => {
     if (!course?.known) return;
-    const missing = Object.entries(course.known).filter(([i, k]) => needsSeed(course, round.holes[i], k));
+    const missing = Object.entries(course.known).filter(([i, k]) => needsSeed(course, round.holes[i], k, foreignGreen(courseFileNo(round), round.holes[i]?.green)));
     if (!missing.length) return;
     const flag = `greens-seeded:${round.id}`;
     try { if (sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); } catch { /* ignore */ }
     const holes = round.holes.map((h, i) => {
       const k = course.known[i];
-      if (!k || !needsSeed(course, h, k)) return h;
+      if (!k || !needsSeed(course, h, k, foreignGreen(courseFileNo(round), h?.green))) return h;
       return { par: h.par, si: h.si, ...greenHole(course, k.g), tee: { lat: k.tee[0], lng: k.tee[1] }, ...(k.q ? { guess: true } : {}) };
     });
     api.saveRound({ id: round.id, holes: addHazards(course)(holes) });
@@ -68,7 +84,7 @@ export function useSeedKnown(round, course, api) {
 // picks one from where you are, and saves it once you stand on it.
 export function useHoleGreen({ round, holeIdx, pos, course, api }) {
   const raw = round.holes[holeIdx];
-  const h = strayGreen(course, raw.green) ? { par: raw.par, si: raw.si } : raw;
+  const h = isStray(round, course, raw.green) ? { par: raw.par, si: raw.si } : raw;
   const [tees, setTees] = useState({}); // where you were when you reached each hole
   const [skip, setSkip] = useState(0);
   const saving = useRef('');

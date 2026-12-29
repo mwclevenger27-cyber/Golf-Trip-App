@@ -131,6 +131,9 @@ export function slopeArrows(hole, every = 3) {
       out.push({ at: fromUtm(p), angle: Math.atan2(-sl.de, -sl.dn) * 180 / Math.PI, pct: Math.round(pct * 10) / 10 });
     }
   }
+  // Perfectly level ground is the survey being flattened there, not a flat
+  // green: draw no arrows rather than claim the green has no slope.
+  if (out.length && out.every((a) => a.pct < 0.05)) return [];
   return out;
 }
 
